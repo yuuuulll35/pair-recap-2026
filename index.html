@@ -3,44 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>두 사람의 연말 페어 리캡</title>
-  <meta name="description" content="PC와 NPC, 두 사람의 올해를 네 장면으로 돌아보는 연말 페어 리캡 메이커" />
-  <meta property="og:title" content="두 사람의 연말 페어 리캡" />
-  <meta property="og:description" content="가장 많이 싸운 주제부터 호칭이 바뀐 순간까지. 두 사람의 한 해 결산 보고서." />
+  <title>두 사람의 연말 결산 보고서 · PAIR RECAP</title>
+  <meta name="description" content="PC와 NPC, 두 사람의 올해를 네 장면으로 결산하는 연말 페어 리캡 메이커" />
+  <meta property="og:title" content="두 사람의 연말 결산 보고서" />
+  <meta property="og:description" content="가장 많이 싸운 주제부터 호칭이 바뀐 순간까지. 두 사람의 한 해 결산 서류 한 묶음." />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#0b0716" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7ac3'/%3E%3Cstop offset='1' stop-color='%237ad7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0716'/%3E%3Ccircle cx='25' cy='32' r='14' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Ccircle cx='39' cy='32' r='14' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#1b1713" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23f2ebdc'/%3E%3Crect x='14' y='14' width='36' height='3' fill='%231c1814'/%3E%3Crect x='14' y='22' width='24' height='3' fill='%231c1814'/%3E%3Ccircle cx='40' cy='42' r='12' fill='none' stroke='%23b8342b' stroke-width='4'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&display=swap" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="grain" aria-hidden="true"></div>
-
   <main id="app">
-    <!-- 1. 인트로 -->
+    <!-- 1. 인트로: 결산 보고서 표지 -->
     <section id="intro" class="screen active" aria-labelledby="intro-title">
-      <div class="intro-year" aria-hidden="true"><span data-year>2026</span></div>
-      <div class="float-chips" aria-hidden="true">
-        <span class="chip c1">⚡ 가장 많이 싸운 주제</span>
-        <span class="chip c2">🫧 가장 잘 달랜 순간</span>
-        <span class="chip c3">🧣 가장 챙겨준 날</span>
-        <span class="chip c4">💌 호칭이 바뀐 순간</span>
-      </div>
-      <div class="intro-body">
-        <p class="eyebrow"><span data-year>2026</span> PAIR RECAP</p>
-        <h1 id="intro-title" class="hero-title">
-          <span class="line"><span class="word">두 사람의</span></span>
-          <span class="line"><span class="word grad">연말 페어 리캡</span></span>
-        </h1>
-        <p class="hero-sub">싸우고, 달래고, 챙기고, 부르는 이름이 달라지기까지.<br />올해 두 사람의 로그를 네 장면으로 결산해요.</p>
-        <div class="intro-actions">
-          <button class="btn primary big" id="btn-start" type="button"><span>리캡 만들기</span></button>
-          <button class="btn ghost" id="btn-sample" type="button">예시로 먼저 보기</button>
-        </div>
-        <p class="intro-note" id="resume-note" hidden>이전에 쓰던 기록이 남아 있어요. 이어서 작성돼요.</p>
+      <div class="stack">
+        <article class="sheet cover">
+          <header class="doc-head"><span>PAIR RECAP · <span data-year>2026</span></span><span>No. <span data-year>2026</span>-────</span></header>
+          <p class="kicker">ANNUAL REPORT — <span data-year>2026</span></p>
+          <h1 id="intro-title" class="cover-title"><span>연말</span><span class="hl">결산 보고서</span></h1>
+          <p class="cover-sub">싸우고, 달래고, 챙기고, 부르는 이름이 달라지기까지.<br />두 사람의 한 해를 네 장면으로 결산합니다.</p>
+          <ol class="toc" aria-label="목차">
+            <li><span class="no">01</span><span class="t">가장 많이 싸운 주제</span><span class="pg">02</span></li>
+            <li><span class="no">02</span><span class="t">가장 잘 달랜 순간</span><span class="pg">03</span></li>
+            <li><span class="no">03</span><span class="t">가장 챙겨준 날</span><span class="pg">04</span></li>
+            <li><span class="no">04</span><span class="t">가장 호칭이 바뀐 순간</span><span class="pg">05</span></li>
+            <li><span class="no">05</span><span class="t">칭호 · 대조표 · 처방</span><span class="pg">06</span></li>
+          </ol>
+          <div class="intro-actions">
+            <button class="btn primary big" id="btn-start" type="button">보고서 작성하기</button>
+            <button class="btn ghost" id="btn-sample" type="button">예시 서류 열람</button>
+          </div>
+          <p class="intro-note" id="resume-note" hidden>작성하던 서류가 남아 있어요. 이어서 작성돼요.</p>
+          <div class="stamp-el" aria-hidden="true"><b>작성 대기</b><small><span data-year>2026</span>.12</small></div>
+        </article>
       </div>
     </section>
 
@@ -54,33 +54,35 @@
       <div class="form-stage" id="form-stage"></div>
       <footer class="form-foot">
         <button class="btn ghost" id="btn-prev" type="button">이전</button>
-        <button class="btn primary" id="btn-next" type="button"><span>다음</span></button>
+        <button class="btn primary" id="btn-next" type="button">다음</button>
       </footer>
     </section>
 
-    <!-- 3. 리캡: 화면 전체를 쓰는 페이지를 한 장씩 넘깁니다 -->
+    <!-- 3. 리캡: 저장되는 이미지와 같은 캔버스를 한 장씩 넘깁니다 -->
     <section id="deck" class="screen" aria-label="페어 리캡">
       <header class="deck-top">
         <ol class="segs" id="segs" aria-label="리캡 진행 상황"></ol>
         <div class="deck-top-row">
           <p class="deck-count" aria-live="polite"><b id="deck-now">01</b><span id="deck-total">/ 08</span><span class="deck-name" id="deck-name"></span></p>
-          <button class="save-btn" id="btn-save" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            이 장 저장
-          </button>
+          <button class="save-btn" id="btn-save" type="button">이 장 저장</button>
         </div>
       </header>
-      <div class="pages" id="pages"></div>
+      <div class="stage" id="stage"><canvas id="sheet" role="img" aria-label=""></canvas></div>
+      <div class="deck-end" id="deck-end" hidden>
+        <button class="link-btn" id="btn-rx" type="button">다른 처방 받기 ↻</button>
+        <button class="link-btn" id="btn-copy" type="button">결과 텍스트 복사</button>
+        <button class="link-btn" id="btn-edit" type="button">기록 수정</button>
+        <button class="link-btn" id="btn-reset" type="button">다시 하기</button>
+      </div>
       <nav class="deck-nav" aria-label="페이지 이동">
         <button class="icon-btn" id="btn-page-prev" type="button" aria-label="이전 장">←</button>
-        <button class="btn primary big" id="btn-page-next" type="button"><span>다음</span></button>
+        <button class="btn primary big" id="btn-page-next" type="button">다음</button>
+        <button class="btn primary big" id="btn-save-all" type="button" hidden>전체 8장 저장</button>
       </nav>
     </section>
   </main>
 
-  <canvas id="confetti" aria-hidden="true"></canvas>
   <div id="toast" role="status" aria-live="polite"></div>
-
   <script src="js/app.js"></script>
 </body>
 </html>
