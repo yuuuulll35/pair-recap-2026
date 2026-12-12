@@ -114,7 +114,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   function toast(msg) {
     const t = $('#toast');
     t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.max(2800, msg.length * 75));
   }
 
   async function copyText(text) {
@@ -163,14 +163,25 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     return out;
   }
   function extractJSON(raw) {
-    raw = String(raw || ''); const found = [];
+    raw = String(raw || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' '); const found = [];
+    const KNOWN = PARTS.map((p) => p.k);
+    const take = (o, depth) => {
+      if (!o || typeof o !== 'object' || depth > 3) return false;
+      if (Array.isArray(o)) return o.map((x) => take(x, depth + 1)).some(Boolean);
+      if (KNOWN.some((k) => k in o)) { found.push(o); return true; }
+      return Object.values(o).map((x) => take(x, depth + 1)).some(Boolean);
+    };
     const tryParse = (t) => {
       t = t.trim().replace(/,\s*([}\]])/g, '$1');
-      const ok = (o) => o && typeof o === 'object' && !Array.isArray(o);
-      for (const c of [t, fixQuotes(t)]) {
-        try { const o = JSON.parse(c); if (ok(o)) { found.push(o); return true; } } catch (e) {}
+      const ok = (o) => o && typeof o === 'object' && take(o, 0);
+      const esc = t.replace(/\\(?!["\\/bfnrtu])/g, '');
+      const cands = [t, fixQuotes(t)];
+      if (esc !== t) cands.push(esc, fixQuotes(esc));
+      if (/[“”]/.test(t)) { const u = t.replace(/[“”]/g, '"'); cands.push(u, fixQuotes(u)); }
+      for (const c of cands) {
+        try { const o = JSON.parse(c); if (ok(o)) return true; } catch (e) {}
         const r = repairJSON(c);
-        if (r && r !== c) { try { const o = JSON.parse(r); if (ok(o)) { found.push(o); return true; } } catch (e) {} }
+        if (r && r !== c) { try { const o = JSON.parse(r); if (ok(o)) return true; } catch (e) {} }
       }
       return false;
     };
@@ -214,7 +225,17 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     if (o.names && typeof o.names === 'object') {
       const conv = (arr, who) => (Array.isArray(arr) ? arr : []).filter((x) => x && (x.name || typeof x === 'string')).map((x) => (typeof x === 'string' ? { name: x, who, when: '' } : { name: str(x.name), who: who || str(x.who), when: str(x.when) }));
       if (Array.isArray(o.names.pcToNpc) || Array.isArray(o.names.npcToPc)) d.names.steps = [...conv(o.names.pcToNpc, 'PC→NPC'), ...conv(o.names.npcToPc, 'NPC→PC')].slice(0, 6);
-      else if (Array.isArray(o.names.steps)) d.names.steps = conv(o.names.steps, '').slice(0, 6);
+      else if (Array.isArray(o.names.steps)) {
+        const flat = [];
+        conv(o.names.steps, '').forEach((st) => {
+          const ns = st.name.split(/\s*[/|]\s*/).filter(Boolean); const ws = st.who.split(/\s*[/|]\s*/).filter(Boolean);
+          if (ns.length > 1 && ws.length === ns.length) ns.forEach((nm, i) => flat.push({ name: nm, who: ws[i], when: st.when })); else flat.push(st);
+        });
+        const dir = (w) => (val(w).toUpperCase().replace(/\s/g, '').startsWith('NPC') ? 1 : 0);
+        const seen = new Set();
+        d.names.steps = flat.filter((st) => { const k = dir(st.who) + '|' + st.name.replace(/\s/g, ''); if (seen.has(k)) return false; seen.add(k); return true; })
+          .sort((a, b) => dir(a.who) - dir(b.who)).slice(0, 6);
+      }
       const pcN = val((o.pair && o.pair.pc) || d.pair.pc); const npcN = val((o.pair && o.pair.npc) || d.pair.npc);
       const own = (st) => { const nm = val(st.name).replace(/\s/g, ''); const u = val(st.who).toUpperCase().replace(/\s/g, ''); const self = u.startsWith('NPC') ? npcN : u.startsWith('PC') ? pcN : ''; return nm.length >= 2 && self && self.replace(/\s/g, '').includes(nm) && !(u.startsWith('NPC') ? pcN : npcN).replace(/\s/g, '').includes(nm); };
       d.names.steps = d.names.steps.filter((st) => !own(st));
@@ -311,6 +332,12 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     if (!got.size) { if (!quiet) toast('반영할 항목이 없어요'); return 0; }
     $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress();
     const nx = nextStep();
+    const gap = STEP_PARTS.findIndex((ks, i) => !stepDone(i) && ks.some((k) => got.has(k)));
+    if (gap >= 0) {
+      const miss = STEP_PARTS[gap].filter((k) => !PARTS.find((p) => p.k === k).has(state.data)).map((k) => PARTS.find((p) => p.k === k).label);
+      toast(`${got.size}개 항목을 채웠어요 · ${gap + 1}/${PROMPTS.length}의 ‘${miss.join('’, ‘')}’이(가) 비었어요. 답변이 잘렸다면 ${gap + 1}/${PROMPTS.length}을 다시 보내 주세요`);
+      return got.size;
+    }
     const tail = nx < 0 ? ' · 전부 채워졌어요. 리캡 보기를 눌러요' : ` · 다음: ${nx + 1}/${PROMPTS.length} ${PROMPTS[nx].t} 복사`;
     toast(`${got.size}개 항목을 채웠어요${tail}`);
     return got.size;
@@ -649,14 +676,14 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     else if (key === 'fight') {
       bg(A); topline(); head('SCENE · FIGHT', '가장 많이 싸운 주제');
       const F = D.fight; const cw = (maxW - 30) / 2;
-      const sideH = Math.max(paraH(F.pc || '—', cw - 72, 30, 6, 44), paraH(F.npc || '—', cw - 72, 30, 6, 44));
+      const sideH = Math.max(paraH(F.pc || '—', cw - 72, 30, 9, 44), paraH(F.npc || '—', cw - 72, 30, 9, 44));
       const vsH = 124 + sideH + 30;
       const blocks = [
         headline(val(F.topic), F.date, [80, 72, 64, 56]),
         { hh: vsH, gap: 70, draw: (y) => {
           [['pc', A, M], ['npc', B, M + cw + 30]].forEach(([w, c, x], k) => layer(E(0.9 + k * 0.3), () => {
             box(x, y, cw, vsH, '', c); nameTag(w, x + 36, y + 64, cw - 72);
-            para(val(F[w]) || '—', x + 36, y + 124, cw - 72, 30, '#ffffff', 6, 44);
+            para(val(F[w]) || '—', x + 36, y + 124, cw - 72, 30, '#ffffff', 9, 44);
           }, k ? 30 : -30, 0));
           pop(E(1.5, 0.4), W / 2, y + vsH / 2, () => { ctx.fillStyle = BG; ctx.fillRect(W / 2 - 50, y + vsH / 2 - 38, 100, 76); font(700, 52); txt('VS', W / 2, y + vsH / 2 + 18, KEY, 'center'); });
         } },
@@ -870,7 +897,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       copied.clear(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress(); show('make');
     });
     document.addEventListener('keydown', (e) => {
-      if (!el.classList.contains('active') || e.target.closest('input, textarea')) return;
+      if (!el.classList.contains('active') || (e.target.closest && e.target.closest('input, textarea'))) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { if (e.target.closest('button')) return; e.preventDefault(); goPage(deck.idx + 1); }
       else if (e.key === 'ArrowLeft') goPage(deck.idx - 1);
     });
@@ -1018,10 +1045,16 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
     $('#btn-main').addEventListener('click', () => { cancelAnimationFrame(confettiRaf); $('#confetti').getContext('2d').clearRect(0, 0, 1e5, 1e5); show('intro'); });
-    $('#paste').addEventListener('input', onPaste);
-    $('#paste').addEventListener('paste', () => setTimeout(() => { if (applyText($('#paste').value, true) === 0) onPaste(); }, 0));
+    let pasting = false; let prevLen = 0;
+    $('#paste').addEventListener('beforeinput', () => { prevLen = $('#paste').value.length; });
+    $('#paste').addEventListener('input', (e) => {
+      const v = $('#paste').value; const jump = v.length - prevLen; prevLen = v.length;
+      if (!pasting && (e.inputType === 'insertFromPaste' || e.inputType === 'insertReplacementText' || jump > 40) && applyText(v, true) > 0) { prevLen = 0; return; }
+      onPaste();
+    });
+    $('#paste').addEventListener('paste', () => { pasting = true; setTimeout(() => { pasting = false; prevLen = 0; if (applyText($('#paste').value) === 0) { prevLen = $('#paste').value.length; onPaste(); } }, 0); });
     document.addEventListener('paste', (e) => {
-      if (!$('#make').classList.contains('active') || e.target.closest('input, textarea')) return;
+      if (!$('#make').classList.contains('active') || (e.target.closest && e.target.closest('input, textarea'))) return;
       const text = (e.clipboardData || window.clipboardData).getData('text/plain');
       if (text) { e.preventDefault(); applyText(text); }
     });
