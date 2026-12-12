@@ -8,35 +8,44 @@
   <meta property="og:title" content="두 사람의 연말 페어 리캡" />
   <meta property="og:description" content="가장 많이 싸운 주제부터 호칭이 바뀐 순간까지. 두 사람의 한 해 결산 보고서." />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#0b0716" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7ac3'/%3E%3Cstop offset='1' stop-color='%237ad7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0716'/%3E%3Ccircle cx='25' cy='32' r='14' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Ccircle cx='39' cy='32' r='14' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0b0410" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Crect width='9' height='9' fill='%230b0410'/%3E%3Cpath transform='translate(1 1.5)' fill='%23ff3d9a' d='M1 0h2v1h1V0h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="grain" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
 
   <main id="app">
-    <!-- 1. 인트로 -->
+    <!-- 1. 인트로: 부팅 화면 -->
     <section id="intro" class="screen active" aria-labelledby="intro-title">
-      <div class="intro-year" aria-hidden="true"><span data-year>2026</span></div>
+      <div class="os-bar" aria-hidden="true">
+        <span class="hearts"><i class="px-heart"></i><i class="px-heart"></i><i class="px-heart"></i></span>
+        <span>UNLIMITED</span><span class="sp"></span><span>PAIR.OS <span data-year>2026</span></span>
+        <span class="batt"><i></i><i></i><i></i></span>
+      </div>
       <div class="float-chips" aria-hidden="true">
-        <span class="chip c1">⚡ 가장 많이 싸운 주제</span>
-        <span class="chip c2">🫧 가장 잘 달랜 순간</span>
-        <span class="chip c3">🧣 가장 챙겨준 날</span>
-        <span class="chip c4">💌 호칭이 바뀐 순간</span>
+        <span class="sticker s1">⚡ 가장 많이 싸운 주제</span>
+        <span class="sticker s2">🫧 가장 잘 달랜 순간</span>
+        <span class="sticker s3">🧣 가장 챙겨준 날</span>
+        <span class="sticker s4">💌 호칭이 바뀐 순간</span>
       </div>
       <div class="intro-body">
-        <p class="eyebrow"><span data-year>2026</span> PAIR RECAP</p>
+        <p class="eyebrow">※ HELLO AND WELCOME ※</p>
         <h1 id="intro-title" class="hero-title">
-          <span class="line"><span class="word">두 사람의</span></span>
-          <span class="line"><span class="word grad">연말 페어 리캡</span></span>
+          <span class="t-year" data-year>2026</span>
+          <span class="t-en">PAIR RECAP</span>
+          <span class="t-ko">두 사람의 연말 페어 리캡</span>
         </h1>
+        <div class="sparks" aria-hidden="true"><i></i><i></i><i></i></div>
         <p class="hero-sub">싸우고, 달래고, 챙기고, 부르는 이름이 달라지기까지.<br />올해 두 사람의 로그를 네 장면으로 결산해요.</p>
+        <div class="love-load" aria-hidden="true">
+          <span class="ll-label">LOVE LOADING <b id="ll-pct">0%</b></span>
+          <div class="ll-bar" id="ll-bar"></div>
+        </div>
         <div class="intro-actions">
           <button class="btn primary big" id="btn-start" type="button"><span>리캡 만들기</span></button>
           <button class="btn ghost" id="btn-sample" type="button">예시로 먼저 보기</button>
