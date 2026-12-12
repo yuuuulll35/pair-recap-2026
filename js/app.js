@@ -319,9 +319,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const F_SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
   const F_PX = '"Galmuri11", ' + F_SANS;
   const F_MONO = '"GalmuriMono11", "Galmuri11", ' + F_SANS;
-  const BG = '#0b0410'; const KEY = '#ff3d9a'; const KEY_SOFT = '#ff8cc6'; const INK = '#22072f';
+  const BG = '#0b0410'; const KEY = '#ff3d9a'; const KEY_SOFT = '#ff8cc6';
   const MUTED = 'rgba(255,220,240,.74)'; const DIM = 'rgba(255,180,220,.45)';
-  const HOLO = ['#ffc8ec', '#dcc6ff', '#b4ecff', '#cbffe4', '#fff3b4'];
   const HEART_D = 'M1 0h2v1h1V0h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z';
   const ANIM_END = 3.2;
 
@@ -381,7 +380,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const D = state.data; const n = names();
     const A = state.pcColor; const B = state.npcColor;
     const W = PW; const H = PH; const M = 96; const maxW = W - M * 2;
-    const T = t == null ? ANIM_END : t;
     const E = (delay, dur = 0.5) => (t == null ? 1 : easeOut(clamp01((t - delay) / dur)));
 
     const font = (w, s, f = F_PX) => { ctx.font = `${w} ${s}px ${f}`; };
@@ -441,15 +439,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       prect(ctx, x, y, w, hh, 4); ctx.fillStyle = o.fill || 'rgba(255,255,255,.035)'; ctx.fill();
       ctx.save(); if (o.dashed) ctx.setLineDash([10, 8]); ctx.lineWidth = 2; ctx.strokeStyle = c; prect(ctx, x, y, w, hh, 4); ctx.stroke(); ctx.restore();
       if (label) eyebrow(label, x + 36, y + 50, 'left', c, 20);
-    };
-    const holo = (x, y, w, hh, rot, content) => {
-      const cx = x + w / 2; const cy = y + hh / 2;
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.translate(-cx, -cy);
-      ctx.save(); ctx.shadowColor = rgba(KEY, 0.45); ctx.shadowBlur = 70; prect(ctx, x, y, w, hh, 8); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
-      const sh = (T * 0.12) % 1; const g = ctx.createLinearGradient(x - w * sh, y, x + w * (1.4 - sh), y + hh);
-      [...HOLO, HOLO[0]].forEach((c, i, arr) => g.addColorStop(i / (arr.length - 1), c));
-      prect(ctx, x + 6, y + 6, w - 12, hh - 12, 6); ctx.fillStyle = g; ctx.fill();
-      content(); ctx.restore();
     };
     /* 블록을 먼저 재고 세로 가운데에 놓습니다. 넘치면 통째로 줄입니다. */
     const stack = (blocks, top = 380, bottom = H - 170) => {
@@ -666,14 +655,33 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     /* ---------- 올해의 칭호 ---------- */
     else if (key === 'title') {
       bg(mix(A, B, 0.5)); topline(); head('PAIR OF THE YEAR', '올해의 칭호');
-      const f = fit(val(D.title.name), maxW - 140, 4, [88, 80, 72, 64, 56], 700); const lh = Math.round(f.size * 1.3);
-      const hh = 150 + f.lines.length * lh;
+      const name = val(D.title.name); const why = val(D.title.why);
+      const f = fit(name, maxW, 4, [124, 112, 100, 92, 84, 76, 68], 700); const lh = Math.round(f.size * 1.18);
+      const whyLs = why ? (font(400, 32), lines(why, maxW, 4)) : [];
       stack([
-        { hh, gap: 0, draw: (y) => pop(E(0.3, 0.6), W / 2, y + hh / 2, () => holo(M, y, maxW, hh, -0.015, () => {
-          eyebrow(`${YEAR} AWARD`, W / 2, y + 70, 'center', rgba(INK, 0.6), 20);
-          font(700, f.size); f.lines.forEach((l, i) => txt(l, W / 2, y + 96 + (i + 0.8) * lh, INK, 'center'));
-        }), 0.85) },
-        { ...centerPara(D.title.why, 34, 52, 4, 1.2), gap: 90 },
+        { hh: 64, gap: 0, draw: (y) => {
+          ctx.fillStyle = KEY; ctx.fillRect(M, y, maxW * E(0.2, 0.7), 6);
+          layer(E(0.4), () => { eyebrow(`${YEAR} PAIR AWARD`, M, y + 54); eyebrow('NO.01', W - M, y + 54, 'right', DIM); }, 0, 0);
+        } },
+        { hh: f.lines.length * lh, gap: 56, draw: (y) => {
+          f.lines.forEach((l, i) => layer(E(0.6 + i * 0.16, 0.6), () => {
+            font(700, f.size); const by = y + (i + 0.86) * lh;
+            const last = i === f.lines.length - 1; const m = last && /페어$/.test(l);
+            const head = m ? l.slice(0, -2) : l;
+            txt(head, M, by, '#ffffff');
+            if (m) txt('페어', M + ctx.measureText(head).width, by, KEY);
+          }, 0, 30));
+        } },
+        { hh: 2, gap: 70, draw: (y) => layer(E(1.2), () => rule(M, y, maxW, 0.2), 0, 0) },
+        { hh: 44, gap: 44, draw: (y) => layer(E(1.35), () => {
+          eyebrow('WINNER', M, y + 32, 'left', KEY, 20);
+          let x = M + 150; font(700, 32); dot(x, y + 30, A, 18); x += 30; txt(n.pc, x, y + 34, '#ffffff'); x += ctx.measureText(n.pc).width + 20;
+          font(400, 28); txt('×', x, y + 32, DIM); x += 40; dot(x, y + 30, B, 18); x += 30; font(700, 32); txt(ellipsize(n.npc, W - M - x), x, y + 34, '#ffffff');
+        }) },
+        { hh: whyLs.length ? 54 + whyLs.length * 50 : 0, gap: 40, draw: (y) => layer(E(1.55), () => {
+          eyebrow('WHY', M, y + 22, 'left', KEY, 20);
+          font(400, 32); whyLs.forEach((l, i) => txt(l, M, y + 54 + 32 + i * 50, MUTED));
+        }) },
       ]);
     }
 
@@ -846,8 +854,15 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     } catch (e) { toast('이미지를 만들지 못했어요. 다시 시도해 주세요'); }
   }
 
-  function resetAll() {
-    if (!confirm('붙여 넣은 기록을 모두 지우고 처음부터 다시 할까요?')) return;
+  /* 확인창 대신 같은 버튼을 한 번 더 누르게 합니다(확인창이 막힌 환경 대비) */
+  let armed = null; let armTimer;
+  function twice(id, msg) {
+    if (armed === id) { armed = null; clearTimeout(armTimer); return true; }
+    armed = id; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; }, 3000);
+    toast(msg); return false;
+  }
+  function resetAll(e) {
+    if (!twice('reset:' + (e && e.currentTarget ? e.currentTarget.id : ''), '한 번 더 누르면 붙여 넣은 기록이 모두 지워져요')) return;
     state = blankState(); restored = false;
     try { localStorage.removeItem(STORE_KEY); } catch (e) { /* noop */ }
     applyColors(); buildMake(); $('#paste').value = ''; $('#resume-note').hidden = true; show('intro');
@@ -910,7 +925,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
     $('#btn-start').addEventListener('click', () => show('make'));
     $('#btn-sample').addEventListener('click', () => {
-      if (restored && !confirm('붙여 넣은 기록 대신 예시를 불러올까요? (기존 기록은 지워져요)')) return;
+      if (restored && !twice('sample', '한 번 더 누르면 기존 기록 대신 예시를 불러와요')) return;
       state.data = applyJSON(blankData(), SAMPLE).d; restored = false; save(); renderProgress(); openDeck();
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
