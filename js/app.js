@@ -8,8 +8,8 @@
      --------------------------------------------------------- */
   const STORE_KEY = 'pair-recap:v2';
   const YEAR = new Date().getFullYear();
-  const PALETTE = ['#ff4fa8', '#ff8ad8', '#c48bff', '#8b9bff', '#7fd8ff', '#8cffc9', '#fff07a', '#ff7a7a'];
-  const ACCENTS = ['#d4ff3d', '#3dffa8', '#3dc8ff', '#8b6bff', '#ffb020', '#ff5b3d', '#ff3d9a', '#f2f2f2'];
+  const PALETTE = ['#7fd8ff', '#b48cff', '#8b9bff', '#7ff0c8', '#ff9fb8', '#ffa978', '#fff07a', '#e8e8e8'];
+  const ACCENTS = ['#ffc94d', '#ff8a4d', '#5ef0c0', '#4dc3ff', '#9a7bff', '#d4ff3d', '#ff3d9a', '#f2f2f2'];
   const DEFAULT_KEY = ACCENTS[0];
 
   const blankData = () => ({
@@ -248,7 +248,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   /* ---------------------------------------------------------
      상태
      --------------------------------------------------------- */
-  const blankState = () => ({ keyColor: DEFAULT_KEY, pcColor: PALETTE[4], npcColor: PALETTE[2], data: blankData() });
+  const blankState = () => ({ keyColor: DEFAULT_KEY, pcColor: PALETTE[0], npcColor: PALETTE[1], data: blankData() });
   let state = blankState();
   /* 새로 들어오면 항상 빈 상태에서 시작합니다. 예전 버전이 남긴 기록도 지웁니다. */
   try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('pair-recap:v1'); } catch (e) { /* noop */ }
@@ -392,7 +392,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const mix = (h1, h2, r) => { const a = rgb(h1); const b = rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * r).toString(16).padStart(2, '0')).join(''); };
   const soft = (c) => mix(c, '#ffffff', 0.35);
   const lum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const onKey = (c) => (lum(c) > 0.3 ? '#0e1204' : '#ffffff');
+  const onKey = (c) => (lum(c) > 0.3 ? '#1a1204' : '#ffffff');
 
   function wrapLines(ctx, text, maxW) {
     const out = [];

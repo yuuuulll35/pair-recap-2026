@@ -17,10 +17,10 @@
 }
 :root {
   --a: #7fd8ff;
-  --b: #c48bff;
-  --key: #d4ff3d;
-  --key-soft: #e6ff94;
-  --on-key: #0e1204;
+  --b: #b48cff;
+  --key: #ffc94d;
+  --key-soft: #ffdf94;
+  --on-key: #1a1204;
   --key-deep: color-mix(in srgb, var(--key) 45%, var(--bg));
   --bg: #08090c;
   --ink: #f6f7f2;
