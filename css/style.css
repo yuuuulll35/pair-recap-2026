@@ -258,6 +258,18 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+/* 좁은 화면: 가운데 정렬, 그림이 남는 높이를 채워 위아래 균형을 맞춥니다 */
 @media (max-width: 899px) {
-  #intro { padding-top: calc(36px + var(--safe-t)); justify-content: flex-start; }
+  #intro { padding: calc(28px + var(--safe-t)) 0 calc(28px + var(--safe-b)); }
+  .intro-body {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    max-width: 560px; min-height: calc(100dvh - 56px - var(--safe-t) - var(--safe-b));
+  }
+  .intro-copy { display: flex; flex-direction: column; align-items: center; }
+  .hero-title { align-items: center; }
+  .hero-title .t-year { margin-left: 0; font-size: clamp(84px, 25vw, 150px); }
+  .art { flex: 1 1 auto; width: 100%; height: auto; min-height: 240px; max-height: 440px; margin: 18px 0; }
+  .intro-cta { display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .intro-actions { justify-content: center; margin-top: 0; flex-wrap: nowrap; width: 100%; max-width: 400px; }
+  .intro-actions .btn { flex: 1 1 0; min-width: 0; padding: 0 12px; }
 }
