@@ -21,6 +21,7 @@
   --key: #d4ff3d;
   --key-soft: #e6ff94;
   --on-key: #0e1204;
+  --key-deep: color-mix(in srgb, var(--key) 45%, var(--bg));
   --bg: #08090c;
   --ink: #f6f7f2;
   --muted: rgba(236, 240, 230, 0.7);
@@ -123,7 +124,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .hero-title { display: flex; flex-direction: column; align-items: flex-start; margin: 10px 0 0; font-weight: 700; }
 .hero-title .t-year {
   font-family: var(--px); font-size: clamp(120px, 15.5vw, 200px); line-height: 0.95; color: #f6f7f2; margin-left: -0.04em;
-  text-shadow: -0.025em -0.025em 0 var(--a), 0.025em 0.025em 0 var(--b);
+  text-shadow: -0.025em -0.025em 0 var(--key), 0.025em 0.025em 0 var(--key-deep);
   animation: glitch 4.8s 2.2s infinite;
 }
 .hero-title .t-en { font-family: var(--px); font-size: clamp(30px, 4.2vw, 56px); letter-spacing: 0.06em; color: #fff; margin-top: 12px; }
@@ -134,10 +135,10 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 @keyframes drop { from { opacity: 0; transform: translateY(-0.7em) rotate(-10deg) scale(0.5); } }
 @keyframes flash { 0% { opacity: 0; transform: translateY(0.4em); color: var(--key); } 60% { opacity: 1; color: var(--key); } 100% { transform: none; color: #fff; } }
 @keyframes glitch {
-  0%, 88%, 100% { text-shadow: -0.025em -0.025em 0 var(--a), 0.025em 0.025em 0 var(--b); }
-  90% { text-shadow: -0.07em 0.01em 0 var(--a), 0.06em -0.02em 0 var(--b); }
-  92% { text-shadow: 0.05em -0.03em 0 var(--a), -0.06em 0.03em 0 var(--b); }
-  94% { text-shadow: -0.015em 0.04em 0 var(--a), 0.02em -0.05em 0 var(--b); }
+  0%, 88%, 100% { text-shadow: -0.025em -0.025em 0 var(--key), 0.025em 0.025em 0 var(--key-deep); }
+  90% { text-shadow: -0.07em 0.01em 0 var(--key), 0.06em -0.02em 0 var(--key-deep); }
+  92% { text-shadow: 0.05em -0.03em 0 var(--key), -0.06em 0.03em 0 var(--key-deep); }
+  94% { text-shadow: -0.015em 0.04em 0 var(--key), 0.02em -0.05em 0 var(--key-deep); }
 }
 
 @media (min-width: 900px) {

@@ -454,10 +454,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     };
     const spaced = (px, fn) => { const ok = 'letterSpacing' in ctx; if (ok) ctx.letterSpacing = px + 'px'; fn(); if (ok) ctx.letterSpacing = '0px'; };
     const eyebrow = (s, x, y, align = 'left', color = KEY, size = 22) => { font(400, size, F_MONO); spaced(4, () => txt(s, x + (align === 'center' ? 2 : 0), y, color, align)); };
-    /* 두 겹 글자: 두 사람의 색이 살짝 어긋나 겹칩니다 */
+    /* 두 겹 글자: 강조색과 그 어두운 색이 살짝 어긋나 겹칩니다 */
     const duo = (s, x, y, size, align = 'left', gap = size / 40, e = 1) => {
       font(700, size); const g = gap * (1 + (1 - e) * 4);
-      txt(s, x - g, y - g, A, align); txt(s, x + g, y + g, B, align); txt(s, x, y, '#f6f7f2', align);
+      txt(s, x - g, y - g, KEY, align); txt(s, x + g, y + g, mix(KEY, BG, 0.55), align); txt(s, x, y, '#f6f7f2', align);
     };
     /* 지금 글꼴 기준으로 글자 몸통의 세로 가운데에 맞춘 네모 (y = 글자 기준선) */
     const dot = (x, y, c, s = 14) => { const m = ctx.measureText('가'); const mid = y - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; ctx.fillStyle = c; ctx.fillRect(x, Math.round(mid - s / 2), s, s); };
