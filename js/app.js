@@ -68,7 +68,7 @@ quotes: 올해 각자 상대에게 한 가장 기억에 남는 대사 한 줄(40
 stats: 올해를 숫자로 본 재미있는 항목 4개. label은 항목 이름(12자 이내, 예: 먼저 사과한 횟수), value는 숫자만, unit은 단위(번·일·끼·% 등), note는 한 줄 코멘트(25자 이내). 기록을 근거로 그럴듯하게 추정한다.
 {"pair":{"pc":"","npc":"","word":"","wordWhy":""},"temp":[{"q":"1분기","value":0,"event":""},{"q":"2분기","value":0,"event":""},{"q":"3분기","value":0,"event":""},{"q":"4분기","value":0,"event":""}],"quotes":{"pc":{"line":"","when":""},"npc":{"line":"","when":""}},"stats":[{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""}]}` },
     { t: '네 장면', x: `[OOC 2/3 · 네 장면] ${RULES}
-fight(가장 많이 싸운 주제): topic 한 줄(25자 이내), date 시기, pc·npc는 각자의 입장이나 대표 반응 1~2문장, winner는 "PC"·"NPC"·"무승부" 중 하나, count는 빈도(예: 거의 매주).
+fight(가장 많이 싸운 주제): topic 한 줄(25자 이내), date 시기, pc·npc는 각자의 입장이나 대표 반응 1~2문장, winner는 "PC"·"NPC"·"무승부" 중 하나, count는 빈도(12자 이내, 예: 거의 매주).
 soothe(가장 잘 달랜 순간): title 한 줄, date, before 달래기 전 상태 1문장, action 누가 어떻게 달랬는지 1~2문장, after 풀린 뒤 1문장.
 names(호칭 변천사): pcToNpc는 PC가 NPC를 부를 때 쓴 호칭(NPC를 가리키는 말: NPC의 이름·애칭·직함 등), npcToPc는 NPC가 PC를 부를 때 쓴 호칭(PC를 가리키는 말). 부르는 사람 자기 이름은 절대 넣지 않는다. 각각 처음부터 지금까지 바뀐 순서대로 1~3개, 바뀐 적이 없으면 1개. when은 그 호칭을 쓰기 시작한 시기나 계기(15자 이내). moment는 호칭이 바뀐 결정적 순간 1~2문장, inner는 그 순간 한 사람의 속마음 1문장, innerWho는 그 사람("PC" 또는 "NPC").
 impression(첫인상과 지금): pcFirst·pcNow는 PC가 본 NPC의 처음과 지금, npcFirst·npcNow는 NPC가 본 PC의 처음과 지금. 각각 1문장(35자 이내).
@@ -661,14 +661,27 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         layer(E(0.3 + i * 0.15), () => {
           box(x, y, cw, ch, String(i + 1).padStart(2, '0'), 'rgba(255,255,255,.2)');
           const num = val(s.value) || '?'; const target = parseFloat(num.replace(/,/g, ''));
-          const shown = /^\d[\d,]*$/.test(num) ? Math.round(target * E(0.4 + i * 0.15, 1.0)).toLocaleString() : num;
-          font(700, 40); const unit = ellipsize(val(s.unit), (cw - 72) * 0.4); const uw = ctx.measureText(unit).width;
-          let sz = 150; font(700, sz); while (ctx.measureText(shown).width > cw - 72 - uw - 10 && sz > 36) { sz -= 6; font(700, sz); }
-          const by = y + 110 + sz * 0.9;
-          txt(shown, x + 36, by, soft(c)); const nw = ctx.measureText(shown).width;
-          font(700, 40); txt(unit, x + 46 + nw, by, MUTED);
-          font(700, 32); const ls = lines(val(s.label), cw - 72, 2); ls.forEach((l, j) => txt(l, x + 36, by + 90 + j * 44, '#ffffff'));
-          para(val(s.note), x + 36, by + 90 + ls.length * 44 + 30, cw - 72, 25, MUTED, 3, 36);
+          const shown = /^\d[\d,]*$/.test(num) && num.replace(/,/g, '').length <= 15 ? Math.round(target * E(0.4 + i * 0.15, 1.0)).toLocaleString() : num;
+          const iw = cw - 72;
+          font(700, 40); const rawUnit = val(s.unit); const below = ctx.measureText(rawUnit).width > iw * 0.4;
+          const unit = below ? '' : rawUnit; const uw = unit ? ctx.measureText(unit).width + 10 : 0;
+          const fit = (t, z) => { font(700, z); return ctx.measureText(t).width <= iw - uw; };
+          let numTxt = shown; let sz = 150;
+          while (!fit(numTxt, sz) && sz > 48) sz -= 6;
+          if (!fit(numTxt, sz)) {
+            const n = Number(num.replace(/,/g, ''));
+            const big = [[1e16, '경'], [1e12, '조'], [1e8, '억'], [1e4, '만']].find(([u]) => Number.isFinite(n) && n >= u);
+            if (big) { const v = n / big[0]; numTxt = (v >= 100 ? Math.floor(v).toLocaleString() : String(Math.floor(v * 10) / 10)) + big[1]; }
+            while (!fit(numTxt, sz) && sz > 40) sz -= 4;
+            font(700, sz); numTxt = ellipsize(numTxt, iw - uw);
+          }
+          font(700, sz); const by = y + 110 + sz * 0.9;
+          txt(numTxt, x + 36, by, soft(c)); const nw = ctx.measureText(numTxt).width;
+          if (unit) { font(700, 40); txt(unit, x + 46 + nw, by, MUTED); }
+          let ly = by + 90;
+          if (below) { font(700, 30); txt(ellipsize(rawUnit, iw), x + 36, by + 52, MUTED); ly += 44; }
+          font(700, 32); const ls = lines(val(s.label), iw, 2); ls.forEach((l, j) => txt(l, x + 36, ly + j * 44, '#ffffff'));
+          para(val(s.note), x + 36, ly + ls.length * 44 + 30, iw, 25, MUTED, 3, 36);
         });
       });
     }
@@ -688,11 +701,19 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
           pop(E(1.5, 0.4), W / 2, y + vsH / 2, () => { ctx.fillStyle = BG; ctx.fillRect(W / 2 - 50, y + vsH / 2 - 38, 100, 76); font(700, 52); txt('VS', W / 2, y + vsH / 2 + 18, KEY, 'center'); });
         } },
       ];
-      if (val(F.winner) || val(F.count)) blocks.push({ hh: 64, gap: 60, draw: (y) => layer(E(1.9), () => {
-        rule(M, y, maxW, 0.14); let x = M;
-        if (val(F.winner)) { const wn = /^무/.test(val(F.winner)) ? '무승부' : whoName(F.winner); eyebrow('WINNER', x, y + 58, 'left', KEY, 20); font(700, 32); txt(ellipsize(wn, W / 2 - M - 150), x + 130, y + 60, '#ffffff'); x = W / 2 + 10; }
-        if (val(F.count)) { eyebrow('빈도', x, y + 58, 'left', KEY, 20); font(400, 30); txt(ellipsize(val(F.count), W - M - x - 90), x + 84, y + 60, MUTED); }
-      }) });
+      if (val(F.winner) || val(F.count)) {
+        const hasW = !!val(F.winner); const cnt = val(F.count);
+        font(400, 30); const inline = !hasW || ctx.measureText(cnt).width <= W - M - (W / 2 + 10) - 84;
+        const cx = hasW && inline ? W / 2 + 10 : M; const cmw = W - M - cx - 84;
+        font(400, 30); const cl = cnt ? lines(cnt, cmw, 2) : [];
+        const cy0 = hasW && !inline ? 60 + 56 : 60;
+        const hh = cnt ? cy0 + (cl.length - 1) * 42 + 4 : 64;
+        blocks.push({ hh, gap: 60, draw: (y) => layer(E(1.9), () => {
+          rule(M, y, maxW, 0.14);
+          if (hasW) { const wn = /^무/.test(val(F.winner)) ? '무승부' : whoName(F.winner); eyebrow('WINNER', M, y + 58, 'left', KEY, 20); font(700, 32); txt(ellipsize(wn, (inline && cnt ? W / 2 : W) - M - 150), M + 130, y + 60, '#ffffff'); }
+          if (cnt) { eyebrow('빈도', cx, y + cy0 - 2, 'left', KEY, 20); font(400, 30); cl.forEach((l, j) => txt(l, cx + 84, y + cy0 + j * 42, MUTED)); }
+        }) });
+      }
       stack(blocks);
     }
 
