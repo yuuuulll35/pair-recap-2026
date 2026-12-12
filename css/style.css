@@ -169,16 +169,20 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .psteps { list-style: none; display: grid; }
 .pstep { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .pstep:last-child { border-bottom: 1px solid var(--line); }
-.pstep-no { font-family: var(--mono); font-size: 12px; color: var(--key); width: 30px; flex: none; }
+.pstep-no { font-family: var(--mono); font-size: 12px; color: var(--key); width: 46px; flex: none; white-space: nowrap; }
 .pstep-t { flex: 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .pstep-t b { font-family: var(--px); font-weight: 700; font-size: 15px; color: #fff; }
 .pstep-t small { font-family: var(--mono); font-size: 11px; color: var(--dim); }
 .pstep-t small.over { color: var(--key); }
-.pstep.copied .pstep-no::after { content: " ✓"; }
-.pstep.copied .btn { color: var(--dim); }
+.pstep.done .pstep-no::after { content: " ✓"; }
+.pstep.done .pstep-t b { color: var(--muted); }
+.pstep.next { background: color-mix(in srgb, var(--key) 10%, transparent); margin: 0 -12px; padding: 12px; border-radius: 4px; }
+.pstep.next .pstep-t small::after { content: " · 다음 차례"; color: var(--key-soft); }
+.pstep.next .btn { background: var(--key); color: var(--on-key); border-color: var(--key); }
 
+#btn-clip { width: 100%; margin-bottom: 10px; }
 .paste {
-  display: block; width: 100%; min-height: 168px; border-radius: 4px; border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.35);
+  display: block; width: 100%; min-height: 96px; border-radius: 4px; border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.35);
   padding: 12px 14px; font-family: var(--mono); font-size: 13px; line-height: 1.6; resize: vertical; caret-color: var(--key); transition: border-color 0.2s;
 }
 .paste::placeholder { color: rgba(255, 210, 234, 0.3); }

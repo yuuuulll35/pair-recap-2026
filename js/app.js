@@ -275,7 +275,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         h('span', { class: 'pstep-no', text: `${i + 1}/${PROMPTS.length}` }),
         h('span', { class: 'pstep-t' }, h('b', { text: p.t }), h('small', { class: n > CHAT_LIMIT ? 'over' : '', text: `${n.toLocaleString()}자` })),
         h('button', { type: 'button', class: 'btn ghost small', text: '복사', onclick: async (e) => {
-          if (await copyText(p.x)) { toast(`${i + 1}/${PROMPTS.length} 프롬프트를 복사했어요`); e.target.closest('.pstep').classList.add('copied'); }
+          if (await copyText(p.x)) { copied.add(i); markSteps(); toast(i ? `${i + 1}/${PROMPTS.length} 복사했어요. 답변이 오면 복사해서 ‘클립보드에서 바로 넣기’` : '1/4 복사했어요. AI가 “준비됨”이라고 하면 2/4로 넘어가요'); }
           else toast('복사하지 못했어요. 다시 눌러 주세요');
         } })));
     });
@@ -306,6 +306,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     $('#progress-count').textContent = `${n} / ${PARTS.length}`;
     $('#btn-view').disabled = n === 0;
     const pn = names(); $('#lab-pc').textContent = pn.pc; $('#lab-npc').textContent = pn.npc;
+    markSteps();
   }
 
   function onPaste() {
@@ -314,15 +315,36 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const got = new Set(); extractJSON(raw).forEach((o) => applyJSON(state.data, o).got.forEach((k) => got.add(k)));
     $('#btn-apply').disabled = !got.size; renderProgress(got);
   }
-  function applyPaste() {
-    const objs = extractJSON($('#paste').value);
-    if (!objs.length) { toast('JSON을 찾지 못했어요. AI 답변의 코드 블록까지 함께 붙여 주세요'); return; }
+  /* 글에서 JSON을 찾아 바로 반영합니다. 반영한 항목 수를 돌려줍니다. */
+  function applyText(raw, quiet) {
+    const objs = extractJSON(raw);
+    if (!objs.length) { if (!quiet) toast('JSON을 찾지 못했어요. AI 답변의 코드 블록까지 함께 복사해 주세요'); return 0; }
     const got = new Set();
     objs.forEach((o) => { const r = applyJSON(state.data, o); state.data = r.d; r.got.forEach((k) => got.add(k)); });
-    if (!got.size) { toast('반영할 항목이 없어요'); return; }
+    if (!got.size) { if (!quiet) toast('반영할 항목이 없어요'); return 0; }
     save(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress();
-    const left = PARTS.filter((p) => !p.has(state.data)).length;
-    toast(`${got.size}개 항목을 채웠어요` + (left ? ` · 남은 항목 ${left}개` : ' · 전부 채워졌어요'));
+    const nx = nextStep();
+    const tail = nx < 0 ? ' · 전부 채워졌어요. 리캡 보기를 눌러요' : ` · 다음: ${nx + 1}/${PROMPTS.length} ${PROMPTS[nx].t} 복사`;
+    toast(`${got.size}개 항목을 채웠어요${tail}`);
+    return got.size;
+  }
+  function applyPaste() { applyText($('#paste').value); }
+  async function applyClipboard() {
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch (e) { text = null; }
+    if (text == null) { $('#paste').focus(); toast('이 환경에서는 클립보드를 직접 못 읽어요. 칸에 붙여 넣으면 바로 반영돼요'); return; }
+    if (!text.trim()) { toast('클립보드가 비어 있어요. AI 답변을 먼저 복사해 주세요'); return; }
+    applyText(text);
+  }
+
+  /* 프롬프트 단계별로 받아야 할 항목 — 다 채워진 단계는 ✓, 다음 단계는 강조 */
+  const STEP_PARTS = [[], ['pair', 'temp', 'quotes', 'stats'], ['fight', 'soothe', 'names', 'impression'], ['title', 'rx']];
+  const stepDone = (i) => (i === 0 ? copied.has(0) || PARTS.some((p) => p.has(state.data)) : STEP_PARTS[i].every((k) => PARTS.find((p) => p.k === k).has(state.data)));
+  const nextStep = () => PROMPTS.findIndex((_, i) => !stepDone(i));
+  const copied = new Set();
+  function markSteps() {
+    const nx = nextStep();
+    $$('#prompt-steps .pstep').forEach((li, i) => { li.classList.toggle('done', stepDone(i)); li.classList.toggle('next', i === nx); });
   }
 
   /* ---------------------------------------------------------
@@ -1042,6 +1064,15 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
     $('#paste').addEventListener('input', onPaste);
+    /* 칸에 붙여 넣으면 버튼 없이 바로 반영합니다 */
+    $('#paste').addEventListener('paste', () => setTimeout(() => { if (applyText($('#paste').value, true) === 0) onPaste(); }, 0));
+    /* 만들기 화면 어디서든 붙여 넣기(Ctrl+V)를 하면 바로 반영합니다 */
+    document.addEventListener('paste', (e) => {
+      if (!$('#make').classList.contains('active') || e.target.closest('input, textarea')) return;
+      const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      if (text) { e.preventDefault(); applyText(text); }
+    });
+    $('#btn-clip').addEventListener('click', applyClipboard);
     $('#btn-apply').addEventListener('click', applyPaste);
     $('#btn-view').addEventListener('click', openDeck);
     $('#btn-clear').addEventListener('click', resetAll);

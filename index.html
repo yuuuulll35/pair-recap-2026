@@ -67,9 +67,10 @@
         <section class="card">
           <div class="win-bar"><b>02 · 답변 붙여넣기</b></div>
           <div class="card-body">
-            <p class="card-desc">AI의 답변을 그대로 붙여 넣으세요. 앞뒤 설명이 섞여 있어도 JSON만 찾아 읽고, 여러 답변을 한꺼번에 붙여도 돼요. 마음에 안 드는 부분은 그 단계만 다시 받아 붙이면 덮어써요.</p>
-            <textarea id="paste" class="paste" spellcheck="false" placeholder="```json&#10;{ &quot;pair&quot;: { &quot;pc&quot;: &quot;…&quot;, &quot;npc&quot;: &quot;…&quot; }, … }&#10;```"></textarea>
-            <button class="btn primary" id="btn-apply" type="button" disabled><span>리캡에 반영</span></button>
+            <p class="card-desc">AI 답변을 복사한 뒤 <b>클립보드에서 바로 넣기</b>를 누르면 끝이에요. 칸에 붙여 넣어도 붙이는 순간 바로 반영돼요. 앞뒤 설명이 섞여 있어도 JSON만 읽고, 다시 받은 답변은 그 항목만 덮어써요.</p>
+            <button class="btn primary clip" id="btn-clip" type="button"><span>클립보드에서 바로 넣기</span></button>
+            <textarea id="paste" class="paste" spellcheck="false" placeholder="또는 여기에 붙여 넣기"></textarea>
+            <button class="btn ghost" id="btn-apply" type="button" disabled><span>칸에 쓴 내용 반영</span></button>
             <ul class="progress" id="progress" aria-label="채워진 항목"></ul>
           </div>
         </section>
