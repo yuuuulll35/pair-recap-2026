@@ -272,7 +272,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   /* ---------------------------------------------------------
      화면 전환
      --------------------------------------------------------- */
+  /* 예시를 보는 동안에는 내 기록을 잠시 비켜 두었다가, 리캡 화면을 떠나면 그대로 되돌립니다 */
+  let sampleBackup = null;
   function show(id) {
+    if (id !== 'deck' && sampleBackup) { state.data = sampleBackup; sampleBackup = null; renderProgress(); }
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     if (id !== 'deck') cancelAnimationFrame(deck.raf);
     if (id === 'intro') startIntro(); else stopIntro();
@@ -523,9 +526,9 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       blocks.forEach((b, i) => { if (i) y += b.gap; b.draw(y); y += b.hh; });
       ctx.restore();
     };
-    const nameTag = (who, x, y) => {
+    const nameTag = (who, x, y, mw = maxW) => {
       const c = who === 'pc' ? A : B; const nm = who === 'pc' ? n.pc : n.npc;
-      font(700, 26); dot(x, y, c); txt(nm, x + 26, y, soft(c));
+      font(700, 26); dot(x, y, c); txt(ellipsize(nm, mw - 26), x + 26, y, soft(c));
     };
     /* 큰 제목 + DATE 줄 */
     const headline = (s, date, sizes, maxLines = 3) => {
@@ -550,8 +553,12 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       layer(E(0.35), () => { font(700, 92); spaced(6, () => txt('LOVE RECAP', M, 770, '#ffffff')); });
       layer(E(0.5), () => { font(400, 38); txt('두 사람의 연애 결산', M, 850, MUTED); });
       layer(E(0.65), () => {
-        font(700, 44); let x = M; dot(x, 980, A, 20); x += 36; txt(n.pc, x, 980, '#ffffff'); x += ctx.measureText(n.pc).width + 26;
-        font(400, 38); txt('×', x, 978, DIM); x += 50; dot(x, 980, B, 20); x += 36; font(700, 44); txt(n.npc, x, 980, '#ffffff');
+        let fs = 44; const fixed = 36 + 26 + 50 + 36; font(700, fs);
+        while (ctx.measureText(n.pc + n.npc).width + fixed > maxW && fs > 30) { fs -= 2; font(700, fs); }
+        const half = (maxW - fixed) / 2; const pcT = ellipsize(n.pc, ctx.measureText(n.npc).width < half ? maxW - fixed - ctx.measureText(n.npc).width : half);
+        const npcT = ellipsize(n.npc, maxW - fixed - ctx.measureText(pcT).width);
+        let x = M; dot(x, 980, A, 20); x += 36; txt(pcT, x, 980, '#ffffff'); x += ctx.measureText(pcT).width + 26;
+        font(400, 38); txt('×', x, 978, DIM); x += 50; font(700, fs); dot(x, 980, B, 20); x += 36; txt(npcT, x, 980, '#ffffff');
       });
       const list = pages().slice(1); const ly = 1180; const rh = Math.min(64, 560 / Math.max(1, list.length));
       if (list.length) layer(E(0.9), () => { eyebrow('CONTENTS', M, ly - 40); rule(M, ly - 16, maxW, 0.22); }, 0, 0);
@@ -685,11 +692,11 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
           box(x, y, cw, ch, String(i + 1).padStart(2, '0'), 'rgba(255,255,255,.2)');
           const num = val(s.value) || '?'; const target = parseFloat(num.replace(/,/g, ''));
           const shown = /^\d[\d,]*$/.test(num) ? Math.round(target * E(0.4 + i * 0.15, 1.0)).toLocaleString() : num;
-          font(700, 40); const uw = ctx.measureText(val(s.unit)).width;
-          let sz = 150; font(700, sz); while (ctx.measureText(shown).width > cw - 72 - uw - 10 && sz > 56) { sz -= 6; font(700, sz); }
+          font(700, 40); const unit = ellipsize(val(s.unit), (cw - 72) * 0.4); const uw = ctx.measureText(unit).width;
+          let sz = 150; font(700, sz); while (ctx.measureText(shown).width > cw - 72 - uw - 10 && sz > 36) { sz -= 6; font(700, sz); }
           const by = y + 110 + sz * 0.9;
           txt(shown, x + 36, by, soft(c)); const nw = ctx.measureText(shown).width;
-          font(700, 40); txt(val(s.unit), x + 46 + nw, by, MUTED);
+          font(700, 40); txt(unit, x + 46 + nw, by, MUTED);
           font(700, 32); const ls = lines(val(s.label), cw - 72, 2); ls.forEach((l, j) => txt(l, x + 36, by + 90 + j * 44, '#ffffff'));
           para(val(s.note), x + 36, by + 90 + ls.length * 44 + 30, cw - 72, 25, MUTED, 3, 36);
         });
@@ -706,7 +713,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         headline(val(F.topic), F.date, [80, 72, 64, 56]),
         { hh: vsH, gap: 70, draw: (y) => {
           [['pc', A, M], ['npc', B, M + cw + 30]].forEach(([w, c, x], k) => layer(E(0.9 + k * 0.3), () => {
-            box(x, y, cw, vsH, '', c); nameTag(w, x + 36, y + 64);
+            box(x, y, cw, vsH, '', c); nameTag(w, x + 36, y + 64, cw - 72);
             para(val(F[w]) || '—', x + 36, y + 124, cw - 72, 30, '#ffffff', 6, 44);
           }, k ? 30 : -30, 0));
           pop(E(1.5, 0.4), W / 2, y + vsH / 2, () => { ctx.fillStyle = BG; ctx.fillRect(W / 2 - 50, y + vsH / 2 - 38, 100, 76); font(700, 52); txt('VS', W / 2, y + vsH / 2 + 18, KEY, 'center'); });
@@ -905,7 +912,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     sizeStage(); animate();
   }
   function openDeck() {
-    deck.list = pages();
+    deck.list = pages(); $('#btn-edit').textContent = sampleBackup ? '내 리캡 만들기' : '다시 만들기';
     show('deck'); $('#deck').classList.remove('clean'); buildSegs();
     requestAnimationFrame(() => goPage(0));
     loadFonts().then(() => { if ($('#deck').classList.contains('active')) draw(null); });
@@ -927,7 +934,11 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     $('#btn-page-next').addEventListener('click', () => goPage(deck.idx + 1));
     $('#btn-save').addEventListener('click', () => savePages([deck.idx]));
     $('#btn-save-all').addEventListener('click', () => savePages(deck.list.map((_, k) => k)));
-    $('#btn-edit').addEventListener('click', () => show('make'));
+    /* 다시 만들기: 넣은 내용을 비우고 만들기 화면으로(내 기록이면 한 번 더 눌러 확인) */
+    $('#btn-edit').addEventListener('click', () => {
+      if (!sampleBackup && !twice('remake', '한 번 더 누르면 넣은 내용을 지우고 처음부터 만들어요')) return;
+      sampleBackup = null; state.data = blankData(); copied.clear(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress(); show('make');
+    });
     document.addEventListener('keydown', (e) => {
       if (!el.classList.contains('active') || e.target.closest('input, textarea')) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { if (e.target.closest('button')) return; e.preventDefault(); goPage(deck.idx + 1); }
@@ -984,8 +995,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
   function resetAll(e) {
     if (!twice('reset:' + (e && e.currentTarget ? e.currentTarget.id : ''), '한 번 더 누르면 붙여 넣은 기록이 모두 지워져요')) return;
-    state = blankState();
-    applyColors(); buildMake(); $('#paste').value = ''; show('intro');
+    state = blankState(); sampleBackup = null; copied.clear();
+    applyColors(); buildMake(); $('#paste').value = ''; $('#btn-apply').disabled = true; show('intro');
   }
 
   /* ---------------------------------------------------------
@@ -1113,7 +1124,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
     $('#btn-start').addEventListener('click', () => show('make'));
     $('#btn-sample').addEventListener('click', () => {
-      state.data = applyJSON(blankData(), SAMPLE).d; renderProgress(); openDeck();
+      if (!sampleBackup) sampleBackup = state.data;
+      state.data = applyJSON(blankData(), SAMPLE).d; openDeck();
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
     $('#btn-main').addEventListener('click', () => { cancelAnimationFrame(confettiRaf); $('#confetti').getContext('2d').clearRect(0, 0, 1e5, 1e5); show('intro'); });

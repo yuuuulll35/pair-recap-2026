@@ -222,6 +222,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 }
 .form-foot .btn { flex: 1; max-width: 350px; }
 .form-foot .btn.ghost { flex: 0 0 96px; }
+.form-foot .btn.icon-only { flex: 0 0 50px; width: 50px; padding: 0; }
 
 /* ==========================================================
    3. 리캡 — 저장 이미지와 같은 캔버스를 한 장씩
