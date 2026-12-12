@@ -102,65 +102,59 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ==========================================================
-   2. 입력
+   2. 만들기 — 프롬프트 복사 · 답변 붙여넣기
    ========================================================== */
-#form { flex-direction: column; align-items: center; padding: calc(14px + var(--safe-t)) 14px 0; }
-.form-head { width: 100%; max-width: 720px; display: flex; align-items: center; gap: 10px; }
-.steps { flex: 1; display: flex; gap: 6px; justify-content: center; }
-.step-dot {
-  flex: 1; max-width: 86px; height: 44px; border-radius: 4px; border: 1px solid var(--line);
-  font-size: 16px; display: grid; place-items: center; position: relative; color: var(--muted); transition: border-color 0.2s, background 0.2s;
-}
-.step-dot::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 5px; height: 2px; }
-.step-dot.done::after { background: var(--key-soft); }
-.step-dot.on { border-color: var(--key); background: rgba(255, 61, 154, 0.14); color: #fff; }
-.step-count { font-family: var(--mono); font-size: 12px; color: var(--dim); flex: none; width: 44px; text-align: right; }
-
-.form-stage { width: 100%; max-width: 720px; flex: 1; padding: 22px 0 130px; }
-.step { display: none; }
-.step.on { display: block; animation: stepIn 0.4s var(--ease) both; }
-@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#make { flex-direction: column; align-items: center; padding: calc(14px + var(--safe-t)) 14px 0; }
+.make-head { width: 100%; max-width: 720px; display: flex; align-items: center; gap: 12px; }
+.make-title { flex: 1; font-family: var(--px); font-weight: 700; font-size: 16px; color: #fff; }
+.step-count { font-family: var(--mono); font-size: 12px; color: var(--dim); flex: none; text-align: right; }
+.make-body { width: 100%; max-width: 720px; flex: 1; padding: 18px 0 130px; display: grid; gap: 14px; }
 
 .card { background: rgba(14, 5, 19, 0.82); border: 1px solid var(--line2); border-radius: 6px; }
 .win-bar { display: flex; align-items: center; height: 40px; padding: 0 18px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--key-soft); letter-spacing: 0.06em; }
 .win-bar b { font-weight: 400; }
-.card-body { padding: clamp(20px, 5vw, 32px); }
-.card-no { font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; color: var(--key); display: flex; justify-content: space-between; gap: 10px; }
-.card-no span:last-child { color: var(--dim); }
-.card-emoji { font-size: 34px; display: inline-block; margin-top: 10px; }
-.card-title { font-family: var(--px); font-weight: 700; font-size: clamp(22px, 5.8vw, 30px); line-height: 1.3; margin: 6px 0 6px; color: #fff; }
-.card-desc { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+.card-body { padding: clamp(18px, 4.5vw, 28px); }
+.card-desc { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
 
-.field { display: block; margin-top: 18px; }
-.field > .lab { display: flex; align-items: center; gap: 8px; font-family: var(--px); font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #fff; }
-.lab .dot { width: 10px; height: 10px; background: var(--muted); }
+.psteps { list-style: none; display: grid; }
+.pstep { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.pstep:last-child { border-bottom: 1px solid var(--line); }
+.pstep-no { font-family: var(--mono); font-size: 12px; color: var(--key); width: 30px; flex: none; }
+.pstep-t { flex: 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pstep-t b { font-family: var(--px); font-weight: 700; font-size: 15px; color: #fff; }
+.pstep-t small { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.pstep-t small.over { color: var(--key); }
+.pstep.copied .pstep-no::after { content: " ✓"; }
+.pstep.copied .btn { color: var(--dim); }
+
+.paste {
+  display: block; width: 100%; min-height: 168px; border-radius: 4px; border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.35);
+  padding: 12px 14px; font-family: var(--mono); font-size: 13px; line-height: 1.6; resize: vertical; caret-color: var(--key); transition: border-color 0.2s;
+}
+.paste::placeholder { color: rgba(255, 210, 234, 0.3); }
+.paste:focus { outline: none; border-color: var(--key); }
+#btn-apply { width: 100%; margin-top: 10px; }
+
+.progress { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin-top: 18px; }
+.progress li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--dim); padding: 5px 0; }
+.progress i { width: 10px; height: 10px; flex: none; border: 1px solid var(--line2); }
+.progress li.done { color: #fff; }
+.progress li.done i { background: var(--key); border-color: var(--key); }
+.progress li.incoming { color: var(--key-soft); }
+.progress li.incoming i { border-color: var(--key-soft); background: transparent; box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 10px var(--key-soft); }
+
+.colors { display: grid; gap: 14px; }
+.color-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.color-row .lab { display: flex; align-items: center; gap: 8px; width: 92px; font-family: var(--px); font-weight: 700; font-size: 13px; color: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lab .dot { width: 10px; height: 10px; flex: none; background: var(--muted); }
 .lab .dot.a { background: var(--a); }
 .lab .dot.b { background: var(--b); }
-.lab small { font-family: var(--sans); font-weight: 500; color: var(--dim); }
-.field input[type="text"], .field textarea {
-  width: 100%; border-radius: 4px; border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.35);
-  padding: 12px 14px; font-size: 16px; line-height: 1.5; transition: border-color 0.2s; resize: vertical; caret-color: var(--key);
-}
-.field textarea { min-height: 76px; }
-.field input::placeholder, .field textarea::placeholder { color: rgba(255, 210, 234, 0.34); }
-.field input:focus, .field textarea:focus { outline: none; border-color: var(--key); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; gap: 0; } }
-
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.sw { width: 30px; height: 30px; border-radius: 4px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); transition: transform 0.15s; }
+.sw { width: 28px; height: 28px; border-radius: 4px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
 .sw.on { border-color: #fff; }
-.sw-custom { width: 34px; height: 34px; padding: 0; border: 1px dashed var(--line2); border-radius: 4px; background: none; overflow: hidden; cursor: pointer; }
+.sw-custom { width: 32px; height: 32px; padding: 0; border: 1px dashed var(--line2); border-radius: 4px; background: none; overflow: hidden; cursor: pointer; }
 .sw-custom::-webkit-color-swatch-wrapper { padding: 0; }
 .sw-custom::-webkit-color-swatch { border: 0; border-radius: 2px; }
-
-.ooc-box { margin-top: 20px; border: 1px solid var(--line); border-radius: 4px; padding: 14px; background: rgba(0, 0, 0, 0.3); }
-.ooc-box summary { cursor: pointer; font-family: var(--px); font-weight: 700; font-size: 13px; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
-.ooc-box summary::-webkit-details-marker { display: none; }
-.ooc-box summary::after { content: "+"; color: var(--dim); }
-.ooc-box[open] summary::after { content: "−"; }
-.ooc-box p { font-size: 13px; color: var(--muted); margin: 10px 0; }
-.ooc-box pre { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--muted); border-left: 2px solid var(--key); padding: 4px 0 4px 12px; max-height: 220px; overflow: auto; margin-bottom: 12px; }
 
 .form-foot {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; gap: 10px;

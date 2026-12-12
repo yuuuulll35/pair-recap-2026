@@ -1,90 +1,103 @@
-/* 두 사람의 연말 페어 리캡 — 서버 없이 브라우저에서만 동작합니다. */
+/* 두 사람의 연말 페어 리캡 — 서버 없이 브라우저에서만 동작합니다.
+   OOC 프롬프트로 받은 AI의 JSON 답변을 붙여 넣으면 리캡 카드가 채워집니다. */
 (() => {
   'use strict';
 
   /* ---------------------------------------------------------
      기본 데이터
      --------------------------------------------------------- */
-  const STORE_KEY = 'pair-recap:v1';
+  const STORE_KEY = 'pair-recap:v2';
   const YEAR = new Date().getFullYear();
-
-  const CATS = [
-    {
-      key: 'fight', emoji: '⚡', label: '가장 많이 싸운 주제',
-      q: '올해 두 사람이 가장 자주 부딪힌 건 뭐였을까요?',
-      desc: '몇 번을 말해도 결국 또 그 얘기로 돌아오던 주제.',
-      ph: { summary: '예: 무리하지 말라는 말을 안 듣는 것', date: '예: 장마가 길던 7월, 거의 매주', pc: '예: "괜찮다니까." 하고 먼저 등을 돌렸다', npc: '예: 말없이 문 앞을 막고 섰다', inner: '예: 걱정이라는 말을 화내는 것 말고는 할 줄 몰라서' },
-    },
-    {
-      key: 'soothe', emoji: '🫧', label: '가장 잘 달랜 순간',
-      q: '엉킨 마음을 가장 잘 풀어준 순간은 언제였을까요?',
-      desc: '화가 스르르 풀려버렸던, 그 한 번.',
-      ph: { summary: '예: 아무 말 없이 따뜻한 걸 손에 쥐여준 밤', date: '예: 첫 서리가 내린 10월 말 새벽', pc: '예: 받기 싫은 척하다 두 손으로 감쌌다', npc: '예: "식기 전에 마셔." 한마디만 했다', inner: '예: 사과보다 이게 더 어려웠다는 걸 알아서 웃음이 났다' },
-    },
-    {
-      key: 'care', emoji: '🧣', label: '가장 챙겨준 날',
-      q: '티 내지 않고 가장 챙겨준 날은 언제였을까요?',
-      desc: '말보다 행동이 먼저였던 하루.',
-      ph: { summary: '예: 열이 났던 날, 하루 종일 곁을 지킨 것', date: '예: 벚꽃이 다 지고 난 4월 어느 날', pc: '예: 자는 척하며 다 듣고 있었다', npc: '예: 약 먹을 시간마다 깨웠다', inner: '예: 이 사람이 이렇게까지 한다는 걸, 모른 척하기 어려워졌다' },
-    },
-    {
-      key: 'name', emoji: '💌', label: '가장 호칭이 바뀐 순간',
-      q: '서로를 부르는 이름이 달라진 순간은 언제였을까요?',
-      desc: '입에 붙기 전, 처음 그렇게 불렀던 때.',
-      ph: { summary: '예: "저기"에서 이름으로, 처음 불린 날', date: '예: 한 해가 며칠 남지 않은 12월 밤', pc: '예: 못 들은 척 다시 불러 달라고 했다', npc: '예: 귀가 빨개진 채 한 번 더 불렀다', inner: '예: 이름 두 글자가 이렇게 다르게 들릴 줄은 몰랐다' },
-    },
-  ];
-
-  const FIELDS = [
-    { k: 'summary', label: '한 줄 요약', type: 'input' },
-    { k: 'date', label: '날짜 느낌', type: 'input', hint: '정확한 날짜가 아니어도 좋아요' },
-    { k: 'pc', label: '{pc} 반응', type: 'textarea', who: 'a' },
-    { k: 'npc', label: '{npc} 반응', type: 'textarea', who: 'b' },
-    { k: 'inner', label: '속마음', type: 'textarea', hint: '말로는 못 한 것' },
-  ];
-
   const PALETTE = ['#ff4fa8', '#ff8ad8', '#c48bff', '#8b9bff', '#7fd8ff', '#8cffc9', '#fff07a', '#ff7a7a'];
 
-  const TITLES = [
-    '티격태격 끝에 결국 서로인 페어',
-    '말은 차갑고 손은 따뜻한 페어',
-    '싸우고 5분 뒤에 밥 챙기는 페어',
-    '호칭 하나에 세계가 흔들리는 페어',
-    '미운 정 고운 정 풀옵션 페어',
-    '서로가 서로의 약점인 페어',
-    '달래기도 만렙, 삐지기도 만렙 페어',
-    '입으로는 부정하고 눈으로는 인정하는 페어',
-    '올해도 서로한테 져준 페어',
-    '한 발 물러서면 두 발 다가오는 페어',
-  ];
-
-  const RX_LIST = [
-    '싸운 날에도 같은 식탁에 앉을 것. 식후 30분, 사과 한 마디 복용.',
-    '하루 한 번, 바뀐 그 호칭으로 불러줄 것. 부작용: 귀 빨개짐.',
-    '속마음은 삼키지 말고 하루 한 줄씩 소리 내어 말할 것.',
-    '먼저 손 내미는 쪽이 이기는 걸로. 내년엔 번갈아 가며 이길 것.',
-    '달래는 법은 이미 알고 있음. 내년엔 달랠 일을 절반으로 줄일 것.',
-    '챙겨준 만큼 챙김받을 것. {pc:은는} 사양 금지, {npc:은는} 생색 금지.',
-    '지금처럼만. 단, 표현은 올해의 두 배로 증량할 것.',
-    '자존심은 식전에, 진심은 식후에. 순서를 바꾸지 말 것.',
-  ];
-
-  const GAUGES = [
-    { label: '티격태격 지수', cat: 0 },
-    { label: '달램 성공률', cat: 1 },
-    { label: '챙김 농도', cat: 2 },
-    { label: '호칭 설렘도', cat: 3 },
-  ];
+  const blankData = () => ({
+    pair: { pc: '', npc: '', word: '', wordWhy: '' },
+    temp: [1, 2, 3, 4].map((q) => ({ q: `${q}분기`, value: '', event: '' })),
+    quotes: { pc: { line: '', when: '' }, npc: { line: '', when: '' } },
+    stats: [0, 1, 2, 3].map(() => ({ label: '', value: '', unit: '', note: '' })),
+    fight: { topic: '', date: '', pc: '', npc: '', winner: '', count: '' },
+    soothe: { title: '', date: '', before: '', action: '', after: '' },
+    names: { steps: [], moment: '', inner: '' },
+    impression: { pcFirst: '', pcNow: '', npcFirst: '', npcNow: '' },
+    title: { name: '', why: '' },
+    rx: { line: '', dose: '', trailer: '' },
+  });
 
   const SAMPLE = {
-    pc: '서하', npc: '이든', pcColor: '#ff4fa8', npcColor: '#7fd8ff', rx: '',
-    items: [
-      { summary: '무리하지 말라는 말을 안 듣는 것', date: '장마가 길던 7월, 거의 매주', pc: '"괜찮다니까." 하고 먼저 등을 돌렸다.', npc: '말없이 문 앞을 막고 서서 비켜주지 않았다.', inner: '걱정이라는 말을 화내는 것 말고는 할 줄 몰라서.' },
-      { summary: '아무 말 없이 따뜻한 컵을 쥐여준 밤', date: '첫 서리가 내린 10월 말 새벽', pc: '받기 싫은 척하다 결국 두 손으로 감쌌다.', npc: '"식기 전에 마셔." 그 한마디가 전부였다.', inner: '사과보다 이게 더 어려웠을 걸 알아서, 웃음이 났다.' },
-      { summary: '열이 났던 날 하루 종일 곁을 지킨 것', date: '벚꽃이 다 지고 난 4월 어느 날', pc: '자는 척하면서 전부 듣고 있었다.', npc: '약 먹을 시간마다 조심스럽게 깨웠다.', inner: '이 사람이 이렇게까지 한다는 걸, 더는 모른 척할 수 없게 됐다.' },
-      { summary: '"저기요"에서 이름으로, 처음 불린 날', date: '한 해가 며칠 남지 않은 12월 밤', pc: '못 들은 척 한 번만 더 불러 달라고 했다.', npc: '귀가 빨개진 채로, 아주 작게 한 번 더.', inner: '이름 두 글자가 이렇게 다르게 들릴 줄은 몰랐다.' },
+    pair: { pc: '서하', npc: '이든', word: '줄다리기', wordWhy: '서로 당기기만 하다가, 결국 같은 쪽으로 넘어진 한 해.' },
+    temp: [
+      { q: '1분기', value: 28, event: '첫 협업, 서로를 견제만 하던 봄' },
+      { q: '2분기', value: 46, event: '열이 난 날, 하루 종일 곁을 지킴' },
+      { q: '3분기', value: 34, event: '무리하지 말라는 말로 매주 다툼' },
+      { q: '4분기', value: 81, event: '처음으로 이름을 불러 준 12월 밤' },
     ],
+    quotes: {
+      pc: { line: '괜찮다니까. 네가 더 안 괜찮아 보여.', when: '장마철 복도에서' },
+      npc: { line: '식기 전에 마셔. 할 말은 그다음에 해.', when: '첫 서리가 내린 새벽' },
+    },
+    stats: [
+      { label: '먼저 사과한 횟수', value: '7', unit: '번', note: '그중 6번은 이든이 먼저' },
+      { label: '"괜찮아"라는 거짓말', value: '42', unit: '번', note: '서하 단독 기록' },
+      { label: '같이 먹은 늦은 저녁', value: '23', unit: '끼', note: '절반은 편의점 도시락' },
+      { label: '서로 기다려 준 시간', value: '96', unit: '시간', note: '대부분 말없이' },
+    ],
+    fight: { topic: '무리하지 말라는 말을 안 듣는 것', date: '장마가 길던 7월', pc: '"괜찮다니까." 먼저 등을 돌리고 일부터 끝낸다.', npc: '말없이 문 앞을 막고 서서 비켜 주지 않는다.', winner: '무승부', count: '거의 매주' },
+    soothe: { title: '아무 말 없이 따뜻한 컵을 쥐여 준 밤', date: '첫 서리가 내린 10월 말 새벽', before: '사과할 타이밍을 놓친 채 사흘째 말을 안 했다.', action: '이든이 따뜻한 컵을 손에 쥐여 주고 "식기 전에 마셔." 한마디만 했다.', after: '서하가 받기 싫은 척하다 두 손으로 감쌌고, 그날 밤 먼저 말을 걸었다.' },
+    names: {
+      steps: [
+        { name: '저기요', who: 'PC→NPC', when: '봄, 첫 협업' },
+        { name: '이든 씨', who: 'PC→NPC', when: '여름이 끝날 무렵' },
+        { name: '서하야', who: 'NPC→PC', when: '가을, 열이 난 날' },
+        { name: '이든', who: 'PC→NPC', when: '12월의 밤' },
+      ],
+      moment: '못 들은 척하는 이든에게 서하가 한 번 더, 이름만 불렀다.',
+      inner: '이름 두 글자가 이렇게 다르게 들릴 줄은 몰랐다.',
+    },
+    impression: { pcFirst: '규칙밖에 모르는 피곤한 사람', pcNow: '규칙을 깨면서까지 나를 챙기는 사람', npcFirst: '혼자 다 짊어지려는 무모한 사람', npcNow: '기대는 법을 이제 막 배우는 사람' },
+    title: { name: '티격태격 끝에 결국 서로인 페어', why: '매주 싸웠지만 한 번도 등을 완전히 돌린 적은 없었으니까.' },
+    rx: { line: '자존심은 식전에, 진심은 식후에. 순서를 바꾸지 말 것.', dose: '하루 한 번, 365일', trailer: '이번엔 서하가 먼저 사과하는 해가 온다.' },
   };
+
+  /* ---------------------------------------------------------
+     OOC 프롬프트 — 한 번에 하나씩 보내고, 답변은 한꺼번에 붙여 넣어도 됩니다
+     --------------------------------------------------------- */
+  const CHAT_LIMIT = 1500;
+  const PROMPTS = [
+    { t: '설정', x: `[OOC 1/4 · 설정] 기존 롤플레잉 잠시 중단. AI가 출력. 올해 두 사람의 연말 페어 리캡을 만들 거야. PC = 유저 쪽 인물, NPC = AI가 연기하는 인물.
+기준: NPC/PC 기존 설정, 성격, 말투, 관계성, 서사, 캐릭터 정보, 유저노트, 로어북, 지금까지 RP에서 쌓인 사건과 감정을 종합한다. 기록이 부족한 부분은 두 사람의 성격과 관계에 맞게 자연스럽게 추정하고, 맥락에 없는 큰 사건은 지어내지 않는다. 필요하면 PC 대사도 만들어도 된다.
+출력: 이후 메시지마다 설명이나 서술 없이 요구하는 JSON 하나만 코드 블록으로 출력한다. 키 이름은 그대로 두고, 모르는 값은 ""로 둔다. 각 필드는 지정한 길이를 지켜 출력이 잘리지 않게 한다.
+아직 시작하지 말고 "준비됨"이라고만 답해.` },
+    { t: '올해 개요', x: `[OOC 2/4 · 올해 개요] 이어서 진행. 아래 JSON만 코드 블록으로 출력해.
+pair: pc·npc는 실제 이름. word는 올해 두 사람을 담은 단어 하나(6자 이내), wordWhy는 그 이유 1문장.
+temp: 1~4분기 관계 온도. value는 0~100 정수, event는 그 분기를 대표하는 사건 한 줄(30자 이내). 온도는 애정의 크기가 아니라 두 사람 사이의 거리감과 분위기다.
+quotes: 올해 각자 상대에게 한 가장 기억에 남는 대사 한 줄(40자 이내)과 그 상황(when, 20자 이내).
+stats: 올해를 숫자로 본 재미있는 항목 4개. label은 항목 이름(12자 이내, 예: 먼저 사과한 횟수), value는 숫자만, unit은 단위(번·일·끼·% 등), note는 한 줄 코멘트(25자 이내). 기록을 근거로 그럴듯하게 추정한다.
+{"pair":{"pc":"","npc":"","word":"","wordWhy":""},"temp":[{"q":"1분기","value":0,"event":""},{"q":"2분기","value":0,"event":""},{"q":"3분기","value":0,"event":""},{"q":"4분기","value":0,"event":""}],"quotes":{"pc":{"line":"","when":""},"npc":{"line":"","when":""}},"stats":[{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""}]}` },
+    { t: '네 장면', x: `[OOC 3/4 · 네 장면] 이어서 진행. 아래 JSON만 코드 블록으로 출력해.
+fight(가장 많이 싸운 주제): topic 한 줄(25자 이내), date 시기, pc·npc는 각자의 입장이나 대표 반응 1~2문장, winner는 "PC"·"NPC"·"무승부" 중 하나, count는 빈도(예: 거의 매주).
+soothe(가장 잘 달랜 순간): title 한 줄, date, before 달래기 전 상태 1문장, action 누가 어떻게 달랬는지 1~2문장, after 풀린 뒤 1문장.
+names(호칭 변천사): steps는 시간 순서대로 2~5개. name은 호칭, who는 "PC→NPC" 또는 "NPC→PC", when은 시기(15자 이내). moment는 호칭이 바뀐 결정적 순간 1~2문장, inner는 그때 말로는 못 한 속마음 1문장.
+impression(첫인상과 지금): pcFirst·pcNow는 PC가 본 NPC의 처음과 지금, npcFirst·npcNow는 NPC가 본 PC의 처음과 지금. 각각 1문장(35자 이내).
+{"fight":{"topic":"","date":"","pc":"","npc":"","winner":"","count":""},"soothe":{"title":"","date":"","before":"","action":"","after":""},"names":{"steps":[{"name":"","who":"","when":""}],"moment":"","inner":""},"impression":{"pcFirst":"","pcNow":"","npcFirst":"","npcNow":""}}` },
+    { t: '칭호와 처방', x: `[OOC 4/4 · 칭호와 처방] 이어서 진행. 앞의 내용을 근거로 정리해. 아래 JSON만 코드 블록으로 출력해.
+title: name은 올해의 페어 칭호(20자 이내, "~한 페어" 형식), why는 그렇게 붙인 이유 1~2문장.
+rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유머 있게), dose는 복용법(20자 이내, 예: 하루 한 번, 365일), trailer는 ${YEAR + 1}년 두 사람의 예고편 한 줄(40자 이내).
+{"title":{"name":"","why":""},"rx":{"line":"","dose":"","trailer":""}}` },
+  ];
+
+  /* 붙여 넣은 답변에서 어떤 부분이 채워졌는지 보여 줄 목록 */
+  const PARTS = [
+    { k: 'pair', label: '이름 · 올해의 단어', has: (d) => !!(d.pair.pc || d.pair.npc || d.pair.word) },
+    { k: 'temp', label: '관계 온도', has: (d) => d.temp.some((x) => x.event || x.value !== '') },
+    { k: 'quotes', label: '올해의 대사', has: (d) => !!(d.quotes.pc.line || d.quotes.npc.line) },
+    { k: 'stats', label: '숫자로 본 올해', has: (d) => d.stats.some((x) => x.label) },
+    { k: 'fight', label: '가장 많이 싸운 주제', has: (d) => !!d.fight.topic },
+    { k: 'soothe', label: '가장 잘 달랜 순간', has: (d) => !!(d.soothe.title || d.soothe.action) },
+    { k: 'names', label: '호칭 변천사', has: (d) => d.names.steps.some((x) => x.name) },
+    { k: 'impression', label: '첫인상과 지금', has: (d) => !!(d.impression.pcFirst || d.impression.pcNow || d.impression.npcFirst || d.impression.npcNow) },
+    { k: 'title', label: '올해의 칭호', has: (d) => !!d.title.name },
+    { k: 'rx', label: '한 줄 처방', has: (d) => !!d.rx.line },
+  ];
 
   /* ---------------------------------------------------------
      유틸
@@ -107,27 +120,11 @@
     return el;
   }
 
-  const hasJong = (s) => {
-    const c = (s || '').trim().charCodeAt((s || '').trim().length - 1);
-    return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
-  };
-  const josa = (s, withJong, without) => s + (hasJong(s) ? withJong : without);
-
-  function hash(str) {
-    let x = 2166136261;
-    for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); }
-    return x >>> 0;
-  }
-  function rng(seed) {
-    let a = seed >>> 0;
-    return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  }
-
   let toastTimer;
   function toast(msg) {
     const t = $('#toast');
     t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
   }
 
   async function copyText(text) {
@@ -139,46 +136,112 @@
     }
   }
 
+  const str = (v) => (v == null ? '' : typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+  const val = (v) => str(v).trim();
+
+  /* ---------------------------------------------------------
+     JSON 추출 — 코드 블록, 본문 속 객체, 잘린 객체까지
+     --------------------------------------------------------- */
+  function repairJSON(s) {
+    /* 잘린 답변: 마지막으로 끝난 값까지만 남기고 괄호를 닫습니다 */
+    const stack = []; let inStr = false; let esc = false; const cuts = [];
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === '{' || ch === '[') stack.push(ch);
+      else if (ch === '}' || ch === ']') { stack.pop(); if (!stack.length) return s.slice(0, i + 1); cuts.push([i + 1, stack.slice()]); }
+      else if (ch === ',') cuts.push([i, stack.slice()]);
+    }
+    for (let k = cuts.length - 1; k >= 0; k--) {
+      const [at, st] = cuts[k];
+      const out = s.slice(0, at).replace(/,\s*$/, '') + st.slice().reverse().map((c) => (c === '{' ? '}' : ']')).join('');
+      try { JSON.parse(out); return out; } catch (e) { /* 한 칸 앞에서 다시 */ }
+    }
+    return null;
+  }
+  function extractJSON(raw) {
+    raw = String(raw || ''); const found = [];
+    const tryParse = (t) => {
+      t = t.trim().replace(/,\s*([}\]])/g, '$1');
+      const ok = (o) => o && typeof o === 'object' && !Array.isArray(o);
+      try { const o = JSON.parse(t); if (ok(o)) { found.push(o); return true; } } catch (e) { /* 다음 방법 */ }
+      const r = repairJSON(t);
+      if (r && r !== t) { try { const o = JSON.parse(r); if (ok(o)) { found.push(o); return true; } } catch (e) { /* noop */ } }
+      return false;
+    };
+    const fence = /```(?:json)?\s*([\s\S]*?)```/gi; let m;
+    while ((m = fence.exec(raw))) tryParse(m[1]);
+    if (found.length) return found;
+    let i = 0;
+    while ((i = raw.indexOf('{', i)) >= 0) {
+      let depth = 0; let inStr = false; let esc = false; let end = -1;
+      for (let j = i; j < raw.length; j++) {
+        const ch = raw[j];
+        if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true; else if (ch === '{') depth++; else if (ch === '}') { depth--; if (depth === 0) { end = j; break; } }
+      }
+      if (end < 0) { tryParse(raw.slice(i)); break; }
+      if (tryParse(raw.slice(i, end + 1))) i = end + 1; else i++;
+    }
+    return found;
+  }
+
+  /* 들어온 값만 덮어씁니다. 모양이 조금 달라도 받아 줍니다. */
+  function applyJSON(cur, o) {
+    const d = JSON.parse(JSON.stringify(cur)); const got = new Set();
+    const setObj = (key, fields) => {
+      if (!o[key] || typeof o[key] !== 'object') return;
+      fields.forEach((f) => { if (o[key][f] != null) d[key][f] = str(o[key][f]); });
+      got.add(key);
+    };
+    setObj('pair', ['pc', 'npc', 'word', 'wordWhy']);
+    if (Array.isArray(o.temp)) {
+      d.temp = d.temp.map((base, i) => {
+        const x = o.temp[i] || {}; const v = parseInt(x.value, 10);
+        return { q: val(x.q) || base.q, value: Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : base.value, event: x.event != null ? str(x.event) : base.event };
+      });
+      got.add('temp');
+    }
+    if (o.quotes) ['pc', 'npc'].forEach((w) => { const q = o.quotes[w]; if (q) { d.quotes[w] = { line: str(typeof q === 'string' ? q : q.line), when: str(q.when) }; got.add('quotes'); } });
+    if (Array.isArray(o.stats)) { d.stats = d.stats.map((base, i) => { const x = o.stats[i]; return x ? { label: str(x.label), value: str(x.value), unit: str(x.unit), note: str(x.note) } : base; }); got.add('stats'); }
+    setObj('fight', ['topic', 'date', 'pc', 'npc', 'winner', 'count']);
+    setObj('soothe', ['title', 'date', 'before', 'action', 'after']);
+    if (o.names && typeof o.names === 'object') {
+      if (Array.isArray(o.names.steps)) d.names.steps = o.names.steps.filter((x) => x && (x.name || typeof x === 'string')).slice(0, 5).map((x) => (typeof x === 'string' ? { name: x, who: '', when: '' } : { name: str(x.name), who: str(x.who), when: str(x.when) }));
+      if (o.names.moment != null) d.names.moment = str(o.names.moment);
+      if (o.names.inner != null) d.names.inner = str(o.names.inner);
+      got.add('names');
+    }
+    setObj('impression', ['pcFirst', 'pcNow', 'npcFirst', 'npcNow']);
+    if (typeof o.title === 'string') { d.title.name = o.title; got.add('title'); } else setObj('title', ['name', 'why']);
+    setObj('rx', ['line', 'dose', 'trailer']);
+    return { d, got };
+  }
+
   /* ---------------------------------------------------------
      상태
      --------------------------------------------------------- */
-  const blank = () => ({
-    pc: '', npc: '', pcColor: PALETTE[0], npcColor: PALETTE[4], rx: '', rxSeed: 0,
-    items: CATS.map(() => ({ summary: '', date: '', pc: '', npc: '', inner: '' })),
-  });
-  let state = blank();
+  const blankState = () => ({ pcColor: PALETTE[0], npcColor: PALETTE[4], data: blankData() });
+  function normalize(raw) {
+    const s = blankState();
+    if (!raw || typeof raw !== 'object') return s;
+    if (raw.pcColor) s.pcColor = raw.pcColor;
+    if (raw.npcColor) s.npcColor = raw.npcColor;
+    if (raw.data) s.data = applyJSON(blankData(), raw.data).d;
+    return s;
+  }
+  let state = blankState();
   let restored = false;
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (raw && Array.isArray(raw.items) && raw.items.length === CATS.length) {
-      state = Object.assign(blank(), raw);
-      restored = !!(raw.pc || raw.npc || raw.items.some((it) => Object.values(it).some(Boolean)));
-    }
+    if (raw) { state = normalize(raw); restored = PARTS.some((p) => p.has(state.data)); }
   } catch (e) { /* 저장소를 쓸 수 없는 환경이면 그냥 진행 */ }
 
-  let saveTimer;
-  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* noop */ } }, 250); };
-
-  const names = () => ({ pc: (state.pc || '').trim() || 'PC', npc: (state.npc || '').trim() || 'NPC' });
-  const fill = (tpl) => {
-    const n = names();
-    return tpl.replace(/\{(pc|npc)(?::은는)?\}/g, (m, who) => (m.includes(':은는') ? josa(n[who], '은', '는') : n[who]));
-  };
-
-  function derived() {
-    const n = names();
-    const seed = hash(n.pc + '×' + n.npc + state.items.map((i) => i.summary).join('|'));
-    const r = rng(seed);
-    const title = TITLES[Math.floor(r() * TITLES.length)];
-    const gauges = GAUGES.map((g) => {
-      const it = state.items[g.cat];
-      const len = (it.summary + it.pc + it.npc + it.inner).length;
-      return { label: g.label, value: Math.min(99, Math.round(64 + r() * 26 + Math.min(9, len / 14))) };
-    });
-    const rxAuto = fill(RX_LIST[(Math.floor(r() * RX_LIST.length) + (state.rxSeed || 0)) % RX_LIST.length]);
-    const docNo = `${YEAR}-${String(1000 + (hash(n.pc + '|' + n.npc) % 9000))}`;
-    return { title, gauges, rx: state.rx.trim() || rxAuto, rxAuto, docNo };
-  }
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* noop */ } };
+  const names = () => ({ pc: val(state.data.pair.pc) || 'PC', npc: val(state.data.pair.npc) || 'NPC' });
+  const whoName = (w) => { const n = names(); const s = val(w).toUpperCase(); if (s.startsWith('NPC')) return n.npc; if (s.startsWith('PC')) return n.pc; return val(w); };
+  const whoColor = (w) => (val(w).toUpperCase().startsWith('NPC') ? state.npcColor : state.pcColor);
 
   function applyColors() {
     document.documentElement.style.setProperty('--a', state.pcColor);
@@ -195,127 +258,59 @@
   }
 
   /* ---------------------------------------------------------
-     입력 폼
+     만들기 화면 — 프롬프트 복사 · 답변 붙여넣기 · 색
      --------------------------------------------------------- */
-  const STEP_NAMES = ['시작하기 전에', ...CATS.map((c) => c.label), '한 줄 처방'];
-  const STEP_COUNT = STEP_NAMES.length;
-  let step = 0;
-
-  function swatchRow(prop) {
-    const row = h('div', { class: 'swatches' });
-    const sync = () => {
-      $$('.sw', row).forEach((b) => b.classList.toggle('on', b.dataset.c.toLowerCase() === state[prop].toLowerCase()));
-      custom.value = state[prop];
-      applyColors();
-    };
-    PALETTE.forEach((c) => row.append(h('button', {
-      type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`,
-      onclick: () => { state[prop] = c; sync(); save(); },
-    })));
-    const custom = h('input', { type: 'color', class: 'sw-custom', 'aria-label': '직접 고르기', oninput: (e) => { state[prop] = e.target.value; sync(); save(); } });
-    row.append(custom);
-    sync();
-    return row;
-  }
-
-  function oocPrompt() {
-    return [
-      '[OOC: 잠시 역할극 중단. 새로운 에피소드. 조건 : NPC/PC 기존설정, 관계성, 성격, 성향, 말투, 서사, 캐릭터정보, 유저노트, 로어북 종합참고. PC 대사 임의 생성 허용.',
-      '- 올해 두사람의 로그를 4개 항목으로 뽑아줘: 가장 많이 싸운 주제, 가장 잘 달랜 순간, 가장 챙겨준 날, 가장 호칭이 바뀐 순간.',
-      '- 각 항목마다 날짜 느낌, PC 반응, NPC 반응, 속마음을 적어줘.',
-      '- 마지막에 연말 결산 보고서 표로 정리하고, 내년 두사람에게 한 줄 처방을 최종 판정으로 내려줘.]',
-    ].join('\n');
-  }
-
-  const STEP_ICONS = ['✦', ...CATS.map((c) => c.emoji), '💊'];
-  const FILE_NAMES = ['setup.exe', 'fight.log', 'soothe.log', 'care.log', 'name.log', 'rx.exe'];
-  const win = (i, no, ...kids) => h('div', { class: 'card' },
-    h('div', { class: 'win-bar' }, h('b', { text: FILE_NAMES[i] })),
-    h('div', { class: 'card-body' }, h('p', { class: 'card-no' }, h('span', { text: no }), h('span', { text: `${String(i + 1).padStart(2, '0')} / ${String(STEP_COUNT).padStart(2, '0')}` })), ...kids));
-
-  function buildForm() {
-    const stage = $('#form-stage'); stage.textContent = '';
-    const stepsEl = $('#steps'); stepsEl.textContent = '';
-
-    STEP_ICONS.forEach((ic, i) => stepsEl.append(h('button', {
-      type: 'button', class: 'step-dot', role: 'tab', 'aria-label': STEP_NAMES[i], title: STEP_NAMES[i], text: ic, onclick: () => goStep(i),
-    })));
-
-    /* 0. 페어 설정 */
-    const ooc = h('details', { class: 'ooc-box', open: true },
-      h('summary', { text: 'OOC 프롬프트' }),
-      h('p', { text: '아래 문장을 채팅에 붙여 넣으면 네 항목과 처방을 정리해 줘요. 나온 내용을 다음 카드들에 옮겨 적으면 돼요.' }),
-      h('pre', { text: oocPrompt() }),
-      h('button', { type: 'button', class: 'btn ghost small', text: 'OOC 프롬프트 복사', onclick: async () => toast((await copyText(oocPrompt())) ? '프롬프트를 복사했어요' : '복사에 실패했어요') }));
-    const nameInput = (prop, who, label) => {
-      const input = h('input', { type: 'text', autocomplete: 'off', maxlength: '12', placeholder: `비워 두면 ${label}`, oninput: (e) => { state[prop] = e.target.value; save(); refreshNames(); markDone(); } });
-      input.value = state[prop] || '';
-      return h('label', { class: 'field' }, h('span', { class: 'lab' }, h('i', { class: 'dot ' + who }), h('span', { text: `${label} 이름` }), h('small', { text: '선택' })), input);
-    };
-    stage.append(h('div', { class: 'step' }, win(0, 'SETUP',
-      h('h2', { class: 'card-title', text: '시작하기 전에' }),
-      h('p', { class: 'card-desc', text: '채팅에서 OOC로 올해의 기록을 뽑아 오고, 두 사람의 이름과 이미지 컬러를 골라 주세요.' }),
-      ooc,
-      h('div', { class: 'grid2' }, nameInput('pc', 'a', 'PC'), nameInput('npc', 'b', 'NPC')),
-      h('div', { class: 'grid2' },
-        h('div', { class: 'field' }, h('span', { class: 'lab' }, h('i', { class: 'dot a' }), h('span', { 'data-tpl': '{pc} 컬러' })), swatchRow('pcColor')),
-        h('div', { class: 'field' }, h('span', { class: 'lab' }, h('i', { class: 'dot b' }), h('span', { 'data-tpl': '{npc} 컬러' })), swatchRow('npcColor'))))));
-
-    /* 1~4. 항목 카드 */
-    CATS.forEach((cat, ci) => {
-      const fields = FIELDS.map((f) => {
-        const common = {
-          placeholder: cat.ph[f.k], maxlength: f.type === 'input' ? '60' : '240',
-          oninput: (e) => { state.items[ci][f.k] = e.target.value; save(); markDone(); },
-        };
-        const input = f.type === 'input' ? h('input', { type: 'text', autocomplete: 'off', ...common }) : h('textarea', { rows: '2', ...common });
-        input.value = state.items[ci][f.k];
-        return h('label', { class: 'field' + (f.k === 'inner' ? ' inner' : '') },
-          h('span', { class: 'lab' }, f.who ? h('i', { class: 'dot ' + f.who }) : null, h('span', { 'data-tpl': f.label }), f.hint ? h('small', { text: f.hint }) : null),
-          input);
-      });
-      stage.append(h('div', { class: 'step' }, win(ci + 1, `FILE 0${ci + 1}`,
-        h('span', { class: 'card-emoji', text: cat.emoji, 'aria-hidden': 'true' }),
-        h('h2', { class: 'card-title', text: cat.label }),
-        h('p', { class: 'card-desc', text: cat.desc }),
-        fields[0], fields[1], h('div', { class: 'grid2' }, fields[2], fields[3]), fields[4])));
+  function buildMake() {
+    const list = $('#prompt-steps'); list.textContent = '';
+    PROMPTS.forEach((p, i) => {
+      const n = p.x.length;
+      list.append(h('li', { class: 'pstep' },
+        h('span', { class: 'pstep-no', text: `${i + 1}/${PROMPTS.length}` }),
+        h('span', { class: 'pstep-t' }, h('b', { text: p.t }), h('small', { class: n > CHAT_LIMIT ? 'over' : '', text: `${n.toLocaleString()}자` })),
+        h('button', { type: 'button', class: 'btn ghost small', text: '복사', onclick: async (e) => {
+          if (await copyText(p.x)) { toast(`${i + 1}/${PROMPTS.length} 프롬프트를 복사했어요`); e.target.closest('.pstep').classList.add('copied'); }
+          else toast('복사하지 못했어요. 다시 눌러 주세요');
+        } })));
     });
-
-    /* 5. 처방 */
-    const rxInput = h('textarea', { rows: '3', maxlength: '120', placeholder: '비워 두면 두 사람에게 어울리는 처방을 자동으로 내려 드려요', oninput: (e) => { state.rx = e.target.value; save(); markDone(); } });
-    rxInput.value = state.rx;
-    stage.append(h('div', { class: 'step' }, win(STEP_COUNT - 1, 'FINAL',
-      h('span', { class: 'card-emoji', text: '💊', 'aria-hidden': 'true' }),
-      h('h2', { class: 'card-title', text: '내년 두 사람에게, 한 줄 처방' }),
-      h('p', { class: 'card-desc', text: '최종 판정으로 찍힐 한 문장이에요. 직접 써도 되고, 맡겨도 돼요.' }),
-      h('label', { class: 'field inner' }, h('span', { class: 'lab' }, '처방 ', h('small', { text: '선택' })), rxInput))));
-
-    refreshNames(); goStep(step, true);
-  }
-
-  function refreshNames() {
-    $$('[data-tpl]').forEach((el) => { el.textContent = fill(el.dataset.tpl); });
-  }
-
-  function markDone() {
-    $$('.step-dot').forEach((d, i) => {
-      const done = i === 0 ? true
-        : i <= CATS.length ? Object.values(state.items[i - 1]).some((v) => v.trim()) : !!state.rx.trim();
-      d.classList.toggle('done', done);
+    ['pcColor', 'npcColor'].forEach((prop) => {
+      const row = $(`#sw-${prop}`); row.textContent = '';
+      const custom = h('input', { type: 'color', class: 'sw-custom', 'aria-label': '직접 고르기', oninput: (e) => { state[prop] = e.target.value; sync(); save(); } });
+      const sync = () => { $$('.sw', row).forEach((b) => b.classList.toggle('on', b.dataset.c.toLowerCase() === state[prop].toLowerCase())); custom.value = state[prop]; applyColors(); };
+      PALETTE.forEach((c) => row.append(h('button', { type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`, onclick: () => { state[prop] = c; sync(); save(); } })));
+      row.append(custom); sync();
     });
+    renderProgress();
   }
 
-  function goStep(i, silent) {
-    const back = i < step;
-    step = Math.max(0, Math.min(STEP_COUNT - 1, i));
-    $$('.step').forEach((s, idx) => { s.classList.toggle('on', idx === step); s.classList.toggle('back', back); });
-    $$('.step-dot').forEach((d, idx) => { d.classList.toggle('on', idx === step); d.setAttribute('aria-selected', idx === step); });
-    $('#step-count').textContent = `${step + 1} / ${STEP_COUNT}`;
-    $('#btn-prev').disabled = step === 0;
-    $('#btn-next').firstElementChild.textContent = step === STEP_COUNT - 1 ? '리캡 보기 ✦' : '다음';
-    markDone();
-    if (!silent) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  function renderProgress(preview) {
+    const d = state.data; const el = $('#progress'); el.textContent = '';
+    PARTS.forEach((p) => {
+      const done = p.has(d); const incoming = preview && preview.has(p.k);
+      el.append(h('li', { class: [done ? 'done' : '', incoming ? 'incoming' : ''].join(' ').trim() }, h('i'), h('span', { text: p.label })));
+    });
+    const n = PARTS.filter((p) => p.has(d)).length;
+    $('#progress-count').textContent = `${n} / ${PARTS.length}`;
+    $('#btn-view').disabled = n === 0;
+    const pn = names(); $('#lab-pc').textContent = pn.pc; $('#lab-npc').textContent = pn.npc;
   }
+
+  function onPaste() {
+    const raw = $('#paste').value;
+    if (!raw.trim()) { $('#btn-apply').disabled = true; renderProgress(); return; }
+    const got = new Set(); extractJSON(raw).forEach((o) => applyJSON(state.data, o).got.forEach((k) => got.add(k)));
+    $('#btn-apply').disabled = !got.size; renderProgress(got);
+  }
+  function applyPaste() {
+    const objs = extractJSON($('#paste').value);
+    if (!objs.length) { toast('JSON을 찾지 못했어요. AI 답변의 코드 블록까지 함께 붙여 주세요'); return; }
+    const got = new Set();
+    objs.forEach((o) => { const r = applyJSON(state.data, o); state.data = r.d; r.got.forEach((k) => got.add(k)); });
+    if (!got.size) { toast('반영할 항목이 없어요'); return; }
+    save(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress();
+    const left = PARTS.filter((p) => !p.has(state.data)).length;
+    toast(`${got.size}개 항목을 채웠어요` + (left ? ` · 남은 항목 ${left}개` : ' · 전부 채워졌어요'));
+  }
+
   /* ---------------------------------------------------------
      리캡 — 모든 장은 1080×1920 캔버스에 직접 그립니다.
      화면의 리캡도 같은 함수로 그리므로 저장 이미지와 똑같습니다.
@@ -324,23 +319,34 @@
   const F_SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
   const F_PX = '"Galmuri11", ' + F_SANS;
   const F_MONO = '"GalmuriMono11", "Galmuri11", ' + F_SANS;
-  const BG = '#0b0410'; const KEY = '#ff3d9a'; const KEY_SOFT = '#ff8cc6'; const PANEL = 'rgba(15,5,21,.93)'; const INK = '#22072f';
+  const BG = '#0b0410'; const KEY = '#ff3d9a'; const KEY_SOFT = '#ff8cc6'; const INK = '#22072f';
   const MUTED = 'rgba(255,220,240,.74)'; const DIM = 'rgba(255,180,220,.45)';
   const HOLO = ['#ffc8ec', '#dcc6ff', '#b4ecff', '#cbffe4', '#fff3b4'];
   const HEART_D = 'M1 0h2v1h1V0h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z';
-  const PAGE_COUNT = CATS.length + 4;
-  const PAGE_NAMES = ['표지', ...CATS.map((c) => c.label), '올해의 페어 칭호', '연말 결산 보고서', '한 줄 처방'];
-  const ANIM_END = 3.6;
+  const ANIM_END = 3.2;
 
-  const val = (v) => (v && v.trim() ? v.trim() : '');
+  /* 데이터가 있는 장만 넣습니다 */
+  const PAGE_DEFS = [
+    { k: 'cover', name: '표지', has: () => true },
+    { k: 'word', name: '올해를 한 단어로', has: (d) => !!val(d.pair.word) },
+    { k: 'temp', name: '관계 온도', has: (d) => d.temp.some((x) => val(x.event) || x.value !== '') },
+    { k: 'quotes', name: '올해의 대사', has: (d) => !!(val(d.quotes.pc.line) || val(d.quotes.npc.line)) },
+    { k: 'stats', name: '숫자로 본 올해', has: (d) => d.stats.some((x) => val(x.label)) },
+    { k: 'fight', name: '가장 많이 싸운 주제', has: (d) => !!val(d.fight.topic) },
+    { k: 'soothe', name: '가장 잘 달랜 순간', has: (d) => !!(val(d.soothe.title) || val(d.soothe.action)) },
+    { k: 'names', name: '호칭 변천사', has: (d) => d.names.steps.some((x) => val(x.name)) },
+    { k: 'impression', name: '첫인상과 지금', has: (d) => !!(val(d.impression.pcFirst) || val(d.impression.pcNow) || val(d.impression.npcFirst) || val(d.impression.npcNow)) },
+    { k: 'title', name: '올해의 칭호', has: (d) => !!val(d.title.name) },
+    { k: 'rx', name: '한 줄 처방', has: (d) => !!val(d.rx.line) },
+  ];
+  const pages = () => PAGE_DEFS.filter((p) => p.has(state.data));
+
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
   const easeOut = (x) => 1 - Math.pow(1 - x, 3);
   const backOut = (x) => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
   const rgb = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); const v = m ? parseInt(m[1], 16) : 0x888888; return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
   const rgba = (hex, a) => { const [r, g, b] = rgb(hex); return `rgba(${r},${g},${b},${a})`; };
   const mix = (h1, h2, r) => { const a = rgb(h1); const b = rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * r).toString(16).padStart(2, '0')).join(''); };
-  const lum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const inkOn = (bg) => (lum(bg) > 0.3 ? INK : '#ffffff');
   const soft = (c) => mix(c, '#ffffff', 0.35);
 
   function wrapLines(ctx, text, maxW) {
@@ -358,58 +364,56 @@
     });
     return out;
   }
-  function rrect(ctx, x, y, w, hh, r) {
-    r = Math.min(r, w / 2, hh / 2);
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r);
-    ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
   /* 모서리를 두 계단으로 깎은 픽셀 사각형 */
   function prect(ctx, x, y, w, hh, s) {
     const p = [[2, 0], [-2, 0], [-2, 1], [-1, 1], [-1, 2], [0, 2], [0, -2], [-1, -2], [-1, -1], [-2, -1], [-2, 0], [2, 0], [2, -1], [1, -1], [1, -2], [0, -2], [0, 2], [1, 2], [1, 1], [2, 1]];
-    const right = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; const bottom = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     ctx.beginPath();
     p.forEach(([dx, dy], i) => {
-      const px = right.includes(i) ? x + w + dx * s : x + dx * s;
-      const py = bottom.includes(i) ? y + hh + dy * s : y + dy * s;
+      const px = i >= 1 && i <= 10 ? x + w + dx * s : x + dx * s;
+      const py = i >= 6 && i <= 15 ? y + hh + dy * s : y + dy * s;
       if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
     });
     ctx.closePath();
   }
 
-  /* t: 장이 열린 뒤 흐른 시간(초). null이면 애니메이션이 끝난 완성 상태. */
-  function paintPage(ctx, idx, t) {
-    const n = names(); const d = derived();
+  /* key: 장 종류, t: 장이 열린 뒤 흐른 시간(초, null이면 완성 상태), pos/total: 쪽 번호 */
+  function paintPage(ctx, key, t, pos, total) {
+    const D = state.data; const n = names();
     const A = state.pcColor; const B = state.npcColor;
     const W = PW; const H = PH; const M = 96; const maxW = W - M * 2;
     const T = t == null ? ANIM_END : t;
     const E = (delay, dur = 0.5) => (t == null ? 1 : easeOut(clamp01((t - delay) / dur)));
 
     const font = (w, s, f = F_PX) => { ctx.font = `${w} ${s}px ${f}`; };
-    const txt = (str, x, y, color, align) => { ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.fillText(str, x, y); };
-    const layer = (e, fn, dx = 0, dy = 30) => { if (e <= 0.002) return; ctx.save(); ctx.globalAlpha *= e; ctx.translate((1 - e) * dx, (1 - e) * dy); fn(); ctx.restore(); };
+    const txt = (s, x, y, color, align) => { ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.fillText(s, x, y); };
+    const layer = (e, fn, dx = 0, dy = 20) => { if (e <= 0.002) return; ctx.save(); ctx.globalAlpha *= e; ctx.translate((1 - e) * dx, (1 - e) * dy); fn(); ctx.restore(); };
     const pop = (e, cx, cy, fn, from = 0.3) => { if (e <= 0.002) return; const s = from + (1 - from) * backOut(e); ctx.save(); ctx.globalAlpha *= Math.min(1, e * 1.6); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); fn(); ctx.restore(); };
     const ellipsize = (line, mw) => { if (ctx.measureText(line).width <= mw) return line; let s = line; while (s.length > 1 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s.trimEnd() + '…'; };
-    const lines = (str, mw, maxLines) => { const ls = wrapLines(ctx, str, mw); if (ls.length <= maxLines) return ls; const cut = ls.slice(0, maxLines); cut[maxLines - 1] = ellipsize(cut[maxLines - 1] + '…', mw); return cut; };
-    const fit = (str, mw, maxLines, sizes, w, f = F_PX) => {
+    const lines = (s, mw, maxLines) => { const ls = wrapLines(ctx, s, mw); if (ls.length <= maxLines) return ls; const cut = ls.slice(0, maxLines); cut[maxLines - 1] = ellipsize(cut[maxLines - 1] + '…', mw); return cut; };
+    const fit = (s, mw, maxLines, sizes, w, f = F_PX) => {
       /* 마지막 줄에 한두 글자만 남지 않는 크기를 먼저 고릅니다 */
       const ok = (ls) => ls.length === 1 || ls[ls.length - 1].replace(/\s/g, '').length >= 3;
-      for (const s of sizes) { font(w, s, f); const ls = wrapLines(ctx, str, mw); if (ls.length <= maxLines && ok(ls)) return { size: s, lines: ls }; }
-      for (const s of sizes) { font(w, s, f); const ls = wrapLines(ctx, str, mw); if (ls.length <= maxLines) return { size: s, lines: ls }; }
-      const s = sizes[sizes.length - 1]; font(w, s, f); return { size: s, lines: lines(str, mw, maxLines) };
+      for (const sz of sizes) { font(w, sz, f); const ls = wrapLines(ctx, s, mw); if (ls.length <= maxLines && ok(ls)) return { size: sz, lines: ls }; }
+      for (const sz of sizes) { font(w, sz, f); const ls = wrapLines(ctx, s, mw); if (ls.length <= maxLines) return { size: sz, lines: ls }; }
+      const sz = sizes[sizes.length - 1]; font(w, sz, f); return { size: sz, lines: lines(s, mw, maxLines) };
     };
     const spaced = (px, fn) => { const ok = 'letterSpacing' in ctx; if (ok) ctx.letterSpacing = px + 'px'; fn(); if (ok) ctx.letterSpacing = '0px'; };
     const blob = (x, y, r, color, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(color, a)); g.addColorStop(0.5, rgba(color, a * 0.3)); g.addColorStop(1, rgba(color, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
-    const eyebrow = (str, x, y, align = 'left', color = KEY, size = 22) => { font(400, size, F_MONO); spaced(4, () => txt(str, x + (align === 'center' ? 2 : 0), y, color, align)); };
+    const eyebrow = (s, x, y, align = 'left', color = KEY, size = 22) => { font(400, size, F_MONO); spaced(4, () => txt(s, x + (align === 'center' ? 2 : 0), y, color, align)); };
     /* 두 겹 글자: 두 사람의 색이 살짝 어긋나 겹칩니다 */
-    const duo = (str, x, y, size, align = 'center', gap = size / 40, e = 1) => {
+    const duo = (s, x, y, size, align = 'left', gap = size / 40, e = 1) => {
       font(700, size); const g = gap * (1 + (1 - e) * 4);
-      txt(str, x - g, y - g, A, align); txt(str, x + g, y + g, B, align); txt(str, x, y, '#fff6fb', align);
+      txt(s, x - g, y - g, A, align); txt(s, x + g, y + g, B, align); txt(s, x, y, '#fff6fb', align);
     };
     const dot = (x, y, c, s = 14) => { ctx.fillStyle = c; ctx.fillRect(x, y - s, s, s); };
     const rule = (x, y, w, a = 0.14) => { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x, y, w, 2); };
+    const para = (s, x, y, mw, size, color, maxLines, lh = size * 1.5, w = 400) => { font(w, size); const ls = lines(s, mw, maxLines); ls.forEach((l, i) => txt(l, x, y + i * lh, color)); return ls.length * lh; };
+    const paraH = (s, mw, size, maxLines, lh = size * 1.5, w = 400) => { if (!val(s)) return 0; font(w, size); return lines(s, mw, maxLines).length * lh; };
+    /* 가운데 정렬 문단: 마지막 줄에 한두 글자만 남지 않게 폭을 조금씩 줄여 봅니다 */
+    const centerLines = (s, size, maxLines) => { font(400, size); let best = lines(s, maxW, maxLines); for (let mw = maxW; mw > maxW * 0.7 && best.length > 1 && best[best.length - 1].replace(/\s/g, '').length < 4; mw -= 20) { const ls = wrapLines(ctx, s, mw); if (ls.length > maxLines) break; best = ls; } return best; };
+    const centerPara = (s, size, lh, maxLines, delay) => { if (!val(s)) return { hh: 0, gap: 0, draw: () => {} }; const ls = centerLines(val(s), size, maxLines); return { hh: ls.length * lh, gap: 80, draw: (y) => layer(E(delay), () => { font(400, size); ls.forEach((l, i) => txt(l, W / 2, y + size + i * lh, MUTED, 'center')); }) }; };
 
-    /* 배경: 검정 위 은은한 빛 한 줄기와 픽셀 격자 */
-    const bg = (seed, c2) => {
+    const bg = (c2) => {
       ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
       blob(W * 0.5, -260, 1300, KEY, 0.22);
       blob(W * 0.5, H + 200, 1100, c2, 0.1);
@@ -417,13 +421,13 @@
       for (let x = 0; x <= W; x += 60) ctx.fillRect(x, 0, 1, H);
       for (let y = 0; y <= H; y += 60) ctx.fillRect(0, y, W, 1);
     };
-    const scan = () => {
+    const vignette = () => {
       const g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.45, H * 0.9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.4)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     };
     const topline = () => {
       eyebrow(`PAIR RECAP ${YEAR}`, M, 128, 'left', MUTED);
-      eyebrow(`${String(idx + 1).padStart(2, '0')} / ${String(PAGE_COUNT).padStart(2, '0')}`, W - M, 128, 'right', DIM);
+      eyebrow(`${String(pos + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`, W - M, 128, 'right', DIM);
     };
     const bottomline = () => {
       const y = H - 104; font(700, 24); let x = M;
@@ -431,18 +435,13 @@
       font(400, 22); txt('×', x, y - 1, DIM); x += 34;
       dot(x, y - 4, B); x += 26; font(700, 24); txt(ellipsize(n.npc, 300), x, y, MUTED);
     };
-    /* 상자: 얇은 선, 왼쪽 위에 파일 이름 */
+    /* 장 제목: 영문 눈썹 + 한글 제목 */
+    const head = (en, ko) => layer(E(0.05), () => { eyebrow(en, M, 236); font(700, 64); txt(ko, M, 316, '#ffffff'); });
     const box = (x, y, w, hh, label, c, o = {}) => {
-      prect(ctx, x, y, w, hh, 4); ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fill();
+      prect(ctx, x, y, w, hh, 4); ctx.fillStyle = o.fill || 'rgba(255,255,255,.035)'; ctx.fill();
       ctx.save(); if (o.dashed) ctx.setLineDash([10, 8]); ctx.lineWidth = 2; ctx.strokeStyle = c; prect(ctx, x, y, w, hh, 4); ctx.stroke(); ctx.restore();
-      if (label) eyebrow(label, x + 40, y + 52, 'left', c, 20);
+      if (label) eyebrow(label, x + 36, y + 50, 'left', c, 20);
     };
-    /* 칸 막대: PC 색에서 NPC 색으로 */
-    const segBar = (x, y, w, hh, ratio, count, c1 = A, c2 = B) => {
-      const gap = 5; const bw = (w - gap * (count - 1)) / count; const on = Math.round(ratio * count);
-      for (let i = 0; i < count; i++) { const c = mix(c1, c2, count > 1 ? i / (count - 1) : 0); ctx.fillStyle = i < on ? c : 'rgba(255,255,255,.08)'; ctx.fillRect(x + i * (bw + gap), y, bw, hh); }
-    };
-    /* 홀로그램 카드: 칭호 한 곳에만 씁니다 */
     const holo = (x, y, w, hh, rot, content) => {
       const cx = x + w / 2; const cy = y + hh / 2;
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.translate(-cx, -cy);
@@ -453,186 +452,279 @@
       content(); ctx.restore();
     };
     /* 블록을 먼저 재고 세로 가운데에 놓습니다. 넘치면 통째로 줄입니다. */
-    const stack = (blocks, top, bottom, center = true) => {
-      const total = blocks.reduce((s, b, i) => s + b.hh + (i ? b.gap : 0), 0); const avail = bottom - top;
-      const k = total > avail ? avail / total : 1;
+    const stack = (blocks, top = 380, bottom = H - 170) => {
+      blocks = blocks.filter((b) => b.hh > 0);
+      const tot = blocks.reduce((s, b, i) => s + b.hh + (i ? b.gap : 0), 0); const avail = bottom - top;
+      const k = tot > avail ? avail / tot : 1;
       ctx.save(); if (k < 1) { ctx.translate(W / 2, top); ctx.scale(k, k); ctx.translate(-W / 2, -top); }
-      let y = top + (center ? Math.max(0, (avail - total) / 2) : 0);
+      let y = top + Math.max(0, (avail - tot) / 2);
       blocks.forEach((b, i) => { if (i) y += b.gap; b.draw(y); y += b.hh; });
       ctx.restore();
+    };
+    const nameTag = (who, x, y) => {
+      const c = who === 'pc' ? A : B; const nm = who === 'pc' ? n.pc : n.npc;
+      font(700, 26); dot(x, y - 2, c); txt(nm, x + 26, y, soft(c));
+    };
+    /* 큰 제목 + DATE 줄 */
+    const headline = (s, date, sizes, maxLines = 3) => {
+      const f = fit(s, maxW, maxLines, sizes, 700); const lh = Math.round(f.size * 1.3);
+      return { hh: f.lines.length * lh + (val(date) ? 64 : 0), gap: 0, draw: (y) => {
+        f.lines.forEach((l, i) => layer(E(0.25 + i * 0.12), () => { font(700, f.size); txt(l, M, y + (i + 0.82) * lh, '#ffffff'); }));
+        if (val(date)) layer(E(0.6), () => { const yy = y + f.lines.length * lh + 50; eyebrow('DATE', M, yy, 'left', KEY, 20); font(400, 28); txt(ellipsize(val(date), maxW - 110), M + 100, yy, MUTED); });
+      } };
     };
 
     ctx.save();
     ctx.clearRect(0, 0, W, H); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.globalAlpha = 1;
-    rrect(ctx, 0, 0, W, H, 0); ctx.clip();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
 
-    /* ---------- 0. 표지 ---------- */
-    if (idx === 0) {
-      bg(hash('cover' + YEAR), B);
-      topline();
+    /* ---------- 표지 ---------- */
+    if (key === 'cover') {
+      bg(B); topline();
       layer(E(0.1, 0.9), () => {
         let s = 320; font(700, s); while (ctx.measureText(String(YEAR)).width > W - M * 2 && s > 160) { s -= 10; font(700, s); }
         duo(String(YEAR), M - 6, 640, s, 'left', s / 40, E(0.1, 1.2));
-      }, 0, 20);
-      layer(E(0.35), () => { font(700, 92); spaced(6, () => txt('PAIR RECAP', M, 770, '#ffffff')); }, 0, 20);
-      layer(E(0.5), () => { font(400, 38); txt('두 사람의 연말 페어 리캡', M, 850, MUTED); }, 0, 20);
+      });
+      layer(E(0.35), () => { font(700, 92); spaced(6, () => txt('PAIR RECAP', M, 770, '#ffffff')); });
+      layer(E(0.5), () => { font(400, 38); txt('두 사람의 연말 페어 리캡', M, 850, MUTED); });
       layer(E(0.65), () => {
         font(700, 44); let x = M; dot(x, 980, A, 20); x += 36; txt(n.pc, x, 980, '#ffffff'); x += ctx.measureText(n.pc).width + 26;
         font(400, 38); txt('×', x, 978, DIM); x += 50; dot(x, 980, B, 20); x += 36; font(700, 44); txt(n.npc, x, 980, '#ffffff');
-      }, 0, 20);
-      const list = [...CATS.map((c) => c.label), '올해의 페어 칭호', '연말 결산 보고서', '한 줄 처방'];
-      const ly = 1230; const rh = 64;
-      layer(E(0.9), () => { eyebrow('CONTENTS', M, ly - 40, 'left', KEY); rule(M, ly - 16, maxW, 0.22); }, 0, 0);
-      list.forEach((l, i) => layer(E(1.0 + i * 0.07), () => {
+      });
+      const list = pages().slice(1); const ly = 1180; const rh = Math.min(64, 560 / Math.max(1, list.length));
+      if (list.length) layer(E(0.9), () => { eyebrow('CONTENTS', M, ly - 40); rule(M, ly - 16, maxW, 0.22); }, 0, 0);
+      list.forEach((p, i) => layer(E(1.0 + i * 0.06), () => {
         const y = ly + 40 + i * rh; font(400, 24, F_MONO); txt(String(i + 2).padStart(2, '0'), M, y, KEY);
-        font(400, 32); txt(l, M + 80, y + 2, i < CATS.length ? '#ffffff' : MUTED); rule(M, y + 22, maxW, 0.08);
+        font(400, 32); txt(p.name, M + 80, y + 2, '#ffffff'); rule(M, y + 22, maxW, 0.08);
       }, 0, 10));
-      bottomline();
     }
 
-    /* ---------- 1~4. 네 장면 ---------- */
-    else if (idx <= CATS.length) {
-      const ci = idx - 1; const cat = CATS[ci]; const it = state.items[ci];
-      const c1 = ci % 2 === 0 ? A : B;
-      bg(hash(cat.key + YEAR), c1);
-      topline();
-      const blocks = [];
-      blocks.push({ hh: 200, gap: 0, draw: (y) => {
-        layer(E(0.05), () => { font(700, 190); txt('0' + (ci + 1), M - 8, y + 168, KEY); }, 0, 20);
-        layer(E(0.2), () => { eyebrow(`SCENE 0${ci + 1} / 04`, M + 290, y + 80, 'left', DIM); font(700, 46); txt(cat.label, M + 290, y + 146, '#ffffff'); }, 0, 20);
-      } });
-      font(400, 30); const qs = lines(cat.q, maxW, 2);
-      blocks.push({ hh: qs.length * 46, gap: 40, draw: (y) => layer(E(0.35), () => { font(400, 30); qs.forEach((l, i) => txt(l, M, y + 32 + i * 46, MUTED)); }) });
-      const sm = val(it.summary); const dt = val(it.date);
-      const f = sm ? fit(sm, maxW, 3, [84, 76, 68, 60, 54], 700) : null; const lh = f ? Math.round(f.size * 1.3) : 0;
-      blocks.push({ hh: (f ? f.lines.length * lh : 70) + (dt ? 64 : 0), gap: 56, draw: (y) => {
-        if (f) f.lines.forEach((l, i) => layer(E(0.6 + i * 0.15), () => { font(700, f.size); txt(l, M, y + (i + 0.82) * lh, '#ffffff'); }, 0, 20));
-        else layer(E(0.6), () => { font(700, 50); txt('아직 적히지 않은 장면', M, y + 52, DIM); });
-        if (dt) layer(E(1.0), () => { const yy = y + (f ? f.lines.length * lh : 70) + 48; eyebrow('DATE', M, yy, 'left', c1, 20); font(400, 28); txt(ellipsize(dt, maxW - 110), M + 100, yy, MUTED); });
-      } });
-      blocks.push({ hh: 2, gap: 56, draw: (y) => layer(E(1.1), () => rule(M, y, maxW, 0.14)) });
-      const bubble = (who, text, e) => {
-        const c = who === 'a' ? A : B; const nm = who === 'a' ? n.pc : n.npc; const left = who === 'a';
-        font(400, 32); const ls = lines(text, 660, 3); const tw = Math.max(...ls.map((l) => ctx.measureText(l).width));
-        const bw = Math.max(180, tw + 64); const bh = 36 + ls.length * 48;
-        const prev = blocks[blocks.length - 1];
-        blocks.push({ hh: 40 + bh, gap: prev && prev.bubble ? 26 : 56, bubble: true, draw: (y) => layer(e, () => {
-          const x = left ? M : W - M - bw;
-          font(700, 22); txt(nm, left ? M : W - M, y + 24, soft(c), left ? 'left' : 'right');
-          prect(ctx, x, y + 40, bw, bh, 5); ctx.fillStyle = c; ctx.fill();
-          font(400, 32); ls.forEach((l, i) => txt(l, x + 32, y + 40 + 52 + i * 48, inkOn(c)));
-        }, 0, 20) });
-      };
-      if (val(it.pc)) bubble('a', val(it.pc), E(1.3));
-      if (val(it.npc)) bubble('b', val(it.npc), E(1.6));
-      if (val(it.inner)) {
-        font(400, 32); const ls = lines(val(it.inner), maxW - 80, 3); const ih = 84 + ls.length * 48 + 30;
-        blocks.push({ hh: ih, gap: 56, draw: (y) => layer(E(2.0), () => {
-          box(M, y, maxW, ih, '속마음 · 말로는 못 한 것', KEY_SOFT, { dashed: true });
-          font(400, 32); ls.forEach((l, i) => txt(l, M + 40, y + 108 + i * 48, '#ffffff'));
-        }, 0, 20) });
-      }
-      stack(blocks, 200, H - 170);
-      bottomline();
+    /* ---------- 올해를 한 단어로 ---------- */
+    else if (key === 'word') {
+      bg(A); topline(); head('ONE WORD', '올해를 한 단어로');
+      const word = val(D.pair.word); const why = val(D.pair.wordWhy);
+      let s = 260; font(700, s); while (ctx.measureText(word).width > maxW && s > 90) { s -= 10; font(700, s); }
+      const f = ctx.measureText(word).width <= maxW ? { size: s, lines: [word] } : fit(word, maxW, 2, [90, 80, 70], 700);
+      const wh = f.lines.length * f.size * 1.1;
+      stack([
+        { hh: wh, gap: 0, draw: (y) => layer(E(0.3, 0.8), () => f.lines.forEach((l, i) => duo(l, W / 2, y + f.size * (0.9 + i * 1.1), f.size, 'center', f.size / 40, E(0.3, 1.2)))) },
+        { hh: why ? 2 : 0, gap: 90, draw: (y) => layer(E(0.8), () => rule(W / 2 - 60, y, 120, 0.4)) },
+        { ...centerPara(why, 36, 56, 4, 1.0), gap: 70 },
+      ]);
     }
 
-    /* ---------- 5. 올해의 페어 칭호 ---------- */
-    else if (idx === CATS.length + 1) {
-      bg(hash('title' + YEAR), mix(A, B, 0.5));
-      topline();
-      const blocks = [];
-      blocks.push({ hh: 110, gap: 0, draw: (y) => layer(E(0.05), () => { eyebrow('PAIR OF THE YEAR', M, y + 26, 'left', KEY); font(700, 64); txt('올해의 페어 칭호', M, y + 104, '#ffffff'); }, 0, 20) });
-      const f = fit(d.title, maxW - 140, 4, [84, 76, 68, 60], 700); const lh = Math.round(f.size * 1.3);
-      const hh = 120 + f.lines.length * lh;
-      blocks.push({ hh, gap: 64, draw: (y) => pop(E(0.4, 0.55), W / 2, y + hh / 2, () => holo(M, y, maxW, hh, -0.015, () => {
-        font(700, f.size); f.lines.forEach((l, i) => txt(l, W / 2, y + 60 + (i + 0.8) * lh, INK, 'center'));
-      }), 0.85) });
-      d.gauges.forEach((g, i) => {
-        const c = i % 2 ? B : A;
-        blocks.push({ hh: 100, gap: i ? 36 : 80, draw: (y) => {
-          const e = E(1.2 + i * 0.15, 1.0);
-          layer(E(1.1 + i * 0.15), () => {
-            font(400, 30); txt(g.label, M, y + 40, '#ffffff');
-            font(700, 44); txt(Math.round(g.value * e) + '%', W - M, y + 44, soft(c), 'right');
-            segBar(M, y + 70, maxW, 24, (g.value / 100) * e, 20, mix(c, '#ffffff', 0.1), soft(c));
-          }, 0, 10);
-        } });
-      });
-      blocks.push({ hh: 24, gap: 48, draw: (y) => layer(E(2.0), () => { font(400, 22); txt('※ 기록을 바탕으로 재미로 매긴 수치예요', M, y + 20, DIM); }) });
-      stack(blocks, 200, H - 170);
-      bottomline();
-    }
-
-    /* ---------- 6. 연말 결산 보고서 ---------- */
-    else if (idx === CATS.length + 2) {
-      bg(hash('report' + YEAR), B);
-      topline();
-      layer(E(0.05), () => { eyebrow('YEAR-END REPORT', M, 236, 'left', KEY); font(700, 64); txt('연말 결산 보고서', M, 316, '#ffffff'); }, 0, 20);
-      const top = 380; const rowH = (H - 190 - top) / CATS.length;
-      CATS.forEach((cat, i) => {
-        const y = top + i * rowH; const it = state.items[i]; const c = i % 2 ? B : A;
-        layer(E(0.3 + i * 0.15), () => {
-          rule(M, y, maxW, 0.16);
-          font(400, 22, F_MONO); txt('0' + (i + 1), M, y + 58, KEY);
-          font(700, 26); txt(cat.label, M + 64, y + 58, soft(c));
-          const sm = val(it.summary); font(700, 40); txt(ellipsize(sm || '기록 없음', maxW), M, y + 122, sm ? '#ffffff' : DIM);
-          [['날짜', it.date], [n.pc, it.pc], [n.npc, it.npc], ['속마음', it.inner]].forEach(([k, v], rr) => {
-            const ry = y + 176 + rr * 40;
-            font(700, 22); txt(ellipsize(k, 120), M, ry, rr === 1 ? soft(A) : rr === 2 ? soft(B) : DIM);
-            font(400, 25); const vv = (val(v) || '—').replace(/\n/g, ' ');
-            txt(ellipsize(vv, maxW - 150), M + 150, ry, val(v) ? 'rgba(255,240,248,.86)' : DIM);
-          });
-        }, 0, 16);
-      });
-      bottomline();
-    }
-
-    /* ---------- 7. 한 줄 처방 · 최종 판정 ---------- */
-    else {
-      bg(hash('rx' + YEAR), B);
-      topline();
-      const f = fit(d.rx, maxW - 80, 5, [58, 52, 48, 44, 40], 700); const lh = Math.round(f.size * 1.4);
-      const bh = 40 + 64 + 60 + f.lines.length * lh + 90;
-      const total = 110 + 50 + 60 + bh;
-      const fitK = Math.min(1, (H - 170 - 200) / total); const y0 = 200 + Math.max(0, (H - 170 - 200 - total) / 2);
-      ctx.save(); if (fitK < 1) { ctx.translate(W / 2, 200); ctx.scale(fitK, fitK); ctx.translate(-W / 2, -200); }
-      layer(E(0.05), () => { eyebrow(`${YEAR + 1} PATCH NOTE`, M, y0 + 26, 'left', KEY); font(700, 64); txt('한 줄 처방', M, y0 + 104, '#ffffff'); }, 0, 20);
-      layer(E(0.2), () => { font(400, 30); txt(`내년 두 사람에게  ·  ${YEAR} → ${YEAR + 1}`, M, y0 + 164, MUTED); }, 0, 20);
-      const by = y0 + 220;
-      layer(E(0.45), () => {
-        box(M, by, maxW, bh, `Rx · v${YEAR + 1}.0`, KEY);
-        const x = M + 40; let y = by + 52 + 60;
-        font(700, 28); txt(`${n.pc} · ${n.npc} 님께`, x, y, KEY_SOFT);
-        y += 24; font(700, f.size); f.lines.forEach((l, i) => txt(l, x, y + (i + 0.85) * lh, '#ffffff'));
-        y += f.lines.length * lh + 60; eyebrow('하루 한 번, 365일', x, y, 'left', DIM, 22);
-      }, 0, 20);
-      pop(E(1.3, 0.45), W - M - 170, by + bh, () => {
-        ctx.save(); ctx.translate(W - M - 170, by + bh); ctx.rotate(-0.06);
-        prect(ctx, -150, -48, 300, 96, 6); ctx.fillStyle = KEY; ctx.fill();
-        font(700, 40); ctx.textBaseline = 'middle'; txt('최종 판정', 0, 3, '#1b0614', 'center'); ctx.textBaseline = 'alphabetic'; ctx.restore();
-      }, 1.6);
+    /* ---------- 관계 온도 ---------- */
+    else if (key === 'temp') {
+      bg(B); topline(); head('TEMPERATURE', '관계 온도');
+      const pts = D.temp; const cx0 = M + 40; const cx1 = W - M - 40; const top = 500; const bot = 900;
+      const px = (i) => cx0 + ((cx1 - cx0) * i) / (pts.length - 1);
+      const py = (v) => bot - ((bot - top) * (Number(v) || 0)) / 100;
+      const pc = (i) => mix(A, B, i / (pts.length - 1));
+      layer(E(0.2), () => {
+        [0, 50, 100].forEach((v) => { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(M, py(v), maxW, 2); });
+        pts.forEach((p, i) => eyebrow(val(p.q) || `${i + 1}분기`, px(i), bot + 54, 'center', MUTED, 20));
+      }, 0, 0);
+      const e = E(0.5, 1.4);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cx0 + (cx1 - cx0) * e, H); ctx.clip();
+      const g = ctx.createLinearGradient(cx0, 0, cx1, 0); g.addColorStop(0, A); g.addColorStop(1, B);
+      ctx.strokeStyle = g; ctx.lineWidth = 8; ctx.lineJoin = 'miter'; ctx.beginPath();
+      pts.forEach((p, i) => { if (i) ctx.lineTo(px(i), py(p.value)); else ctx.moveTo(px(i), py(p.value)); }); ctx.stroke();
       ctx.restore();
-      bottomline();
+      pts.forEach((p, i) => pop(E(0.6 + i * 0.32, 0.4), px(i), py(p.value), () => {
+        const x = px(i); const y = py(p.value);
+        ctx.fillStyle = BG; ctx.fillRect(x - 17, y - 17, 34, 34); ctx.fillStyle = pc(i); ctx.fillRect(x - 11, y - 11, 22, 22);
+        font(700, 44); txt(p.value === '' ? '–' : `${p.value}°`, x, y - 36, '#ffffff', 'center');
+      }));
+      const ry = 1040; const rh = (H - 200 - ry) / pts.length;
+      pts.forEach((p, i) => layer(E(1.5 + i * 0.12), () => {
+        const y = ry + i * rh; rule(M, y, maxW, 0.12);
+        dot(M, y + 56, pc(i), 16);
+        eyebrow(val(p.q) || `${i + 1}분기`, M + 32, y + 56, 'left', soft(pc(i)), 20);
+        para(val(p.event) || '—', M + 180, y + 58, maxW - 180, 32, val(p.event) ? '#ffffff' : DIM, 2, 46);
+      }));
     }
-    scan();
+
+    /* ---------- 올해의 대사 ---------- */
+    else if (key === 'quotes') {
+      bg(A); topline(); head('QUOTE OF THE YEAR', '올해의 대사');
+      const blocks = [];
+      ['pc', 'npc'].forEach((w, k) => {
+        const q = D.quotes[w]; if (!val(q.line)) return; const c = w === 'pc' ? A : B;
+        const f = fit(`“${val(q.line)}”`, maxW - 40, 4, [68, 62, 56, 50, 44], 700); const lh = Math.round(f.size * 1.36);
+        const qh = 64 + f.lines.length * lh + (val(q.when) ? 64 : 0);
+        blocks.push({ hh: qh, gap: blocks.length ? 120 : 0, draw: (y) => layer(E(0.3 + k * 0.6, 0.6), () => {
+          nameTag(w, M, y + 26);
+          ctx.fillStyle = c; ctx.fillRect(M, y + 64, 6, f.lines.length * lh);
+          font(700, f.size); f.lines.forEach((l, i) => txt(l, M + 40, y + 64 + (i + 0.78) * lh, '#ffffff'));
+          if (val(q.when)) eyebrow(`— ${val(q.when)}`, M + 40, y + qh - 6, 'left', DIM, 22);
+        }) });
+      });
+      stack(blocks);
+    }
+
+    /* ---------- 숫자로 본 올해 ---------- */
+    else if (key === 'stats') {
+      bg(B); topline(); head('BY THE NUMBERS', '숫자로 본 올해');
+      const items = D.stats.filter((x) => val(x.label)).slice(0, 4);
+      const gap = 24; const cw = (maxW - gap) / 2; const rows = Math.ceil(items.length / 2);
+      const ch = Math.min(600, (H - 170 - 420 - gap * (rows - 1)) / rows); const top = 420 + (H - 170 - 420 - rows * ch - gap * (rows - 1)) / 2;
+      items.forEach((s, i) => {
+        const x = M + (i % 2) * (cw + gap); const y = top + Math.floor(i / 2) * (ch + gap); const c = [A, B, B, A][i];
+        layer(E(0.3 + i * 0.15), () => {
+          box(x, y, cw, ch, String(i + 1).padStart(2, '0'), 'rgba(255,255,255,.2)');
+          const num = val(s.value) || '?'; const target = parseFloat(num.replace(/,/g, ''));
+          const shown = /^\d[\d,]*$/.test(num) ? Math.round(target * E(0.4 + i * 0.15, 1.0)).toLocaleString() : num;
+          font(700, 40); const uw = ctx.measureText(val(s.unit)).width;
+          let sz = 150; font(700, sz); while (ctx.measureText(shown).width > cw - 72 - uw - 10 && sz > 56) { sz -= 6; font(700, sz); }
+          const by = y + 110 + sz * 0.9;
+          txt(shown, x + 36, by, soft(c)); const nw = ctx.measureText(shown).width;
+          font(700, 40); txt(val(s.unit), x + 46 + nw, by, MUTED);
+          font(700, 32); const ls = lines(val(s.label), cw - 72, 2); ls.forEach((l, j) => txt(l, x + 36, by + 90 + j * 44, '#ffffff'));
+          para(val(s.note), x + 36, by + 90 + ls.length * 44 + 30, cw - 72, 25, MUTED, 3, 36);
+        });
+      });
+    }
+
+    /* ---------- 가장 많이 싸운 주제 ---------- */
+    else if (key === 'fight') {
+      bg(A); topline(); head('SCENE · FIGHT', '가장 많이 싸운 주제');
+      const F = D.fight; const cw = (maxW - 30) / 2;
+      const sideH = Math.max(paraH(F.pc || '—', cw - 72, 30, 6, 44), paraH(F.npc || '—', cw - 72, 30, 6, 44));
+      const vsH = 124 + sideH + 30;
+      const blocks = [
+        headline(val(F.topic), F.date, [80, 72, 64, 56]),
+        { hh: vsH, gap: 70, draw: (y) => {
+          [['pc', A, M], ['npc', B, M + cw + 30]].forEach(([w, c, x], k) => layer(E(0.9 + k * 0.3), () => {
+            box(x, y, cw, vsH, '', c); nameTag(w, x + 36, y + 64);
+            para(val(F[w]) || '—', x + 36, y + 124, cw - 72, 30, '#ffffff', 6, 44);
+          }, k ? 30 : -30, 0));
+          pop(E(1.5, 0.4), W / 2, y + vsH / 2, () => { ctx.fillStyle = BG; ctx.fillRect(W / 2 - 50, y + vsH / 2 - 38, 100, 76); font(700, 52); txt('VS', W / 2, y + vsH / 2 + 18, KEY, 'center'); });
+        } },
+      ];
+      if (val(F.winner) || val(F.count)) blocks.push({ hh: 64, gap: 60, draw: (y) => layer(E(1.9), () => {
+        rule(M, y, maxW, 0.14); let x = M;
+        if (val(F.winner)) { const wn = /^무/.test(val(F.winner)) ? '무승부' : whoName(F.winner); eyebrow('WINNER', x, y + 58, 'left', KEY, 20); font(700, 32); txt(ellipsize(wn, W / 2 - M - 150), x + 130, y + 60, '#ffffff'); x = W / 2 + 10; }
+        if (val(F.count)) { eyebrow('빈도', x, y + 58, 'left', KEY, 20); font(400, 30); txt(ellipsize(val(F.count), W - M - x - 90), x + 84, y + 60, MUTED); }
+      }) });
+      stack(blocks);
+    }
+
+    /* ---------- 가장 잘 달랜 순간 ---------- */
+    else if (key === 'soothe') {
+      bg(B); topline(); head('SCENE · SOOTHE', '가장 잘 달랜 순간');
+      const S = D.soothe; const blocks = [];
+      if (val(S.title)) blocks.push(headline(val(S.title), S.date, [72, 64, 56, 50]));
+      const steps = [['BEFORE', S.before, 'rgba(255,255,255,.22)', MUTED], ['그래서', S.action, KEY, '#ffffff'], ['AFTER', S.after, mix(A, B, 0.5), '#ffffff']].filter((s) => val(s[1]));
+      steps.forEach(([lab, v, c, tc], k) => {
+        const bh = 80 + paraH(v, maxW - 72, 32, 4, 46) + 26; const more = k < steps.length - 1;
+        blocks.push({ hh: bh, gap: blocks.length ? (k ? 56 : 70) : 0, draw: (y) => layer(E(0.8 + k * 0.4), () => {
+          box(M, y, maxW, bh, lab, c); para(val(v), M + 36, y + 104, maxW - 72, 32, tc, 4, 46);
+          if (more) { ctx.fillStyle = KEY; const ax = W / 2; const ay = y + bh + 12; ctx.fillRect(ax - 3, ay, 6, 16); ctx.beginPath(); ctx.moveTo(ax - 13, ay + 15); ctx.lineTo(ax + 13, ay + 15); ctx.lineTo(ax, ay + 30); ctx.fill(); }
+        }) });
+      });
+      stack(blocks);
+    }
+
+    /* ---------- 호칭 변천사 ---------- */
+    else if (key === 'names') {
+      bg(A); topline(); head('SCENE · NAMES', '호칭 변천사');
+      const N = D.names; const steps = N.steps.filter((x) => val(x.name)).slice(0, 5);
+      const sh = 140; const blocks = [];
+      blocks.push({ hh: steps.length * sh - 40, gap: 0, draw: (y) => {
+        steps.forEach((s, i) => layer(E(0.3 + i * 0.25), () => {
+          const yy = y + i * sh; const c = whoColor(s.who); const last = i === steps.length - 1;
+          if (!last) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(M + 13, yy + 36, 4, sh - 36); }
+          ctx.fillStyle = c; ctx.fillRect(M, yy + 2, 30, 30);
+          font(700, last ? 72 : 58); txt(ellipsize(val(s.name), maxW - 70), M + 70, yy + 40, last ? '#ffffff' : 'rgba(255,255,255,.8)');
+          const pr = val(s.who).split('→'); const who = pr.length === 2 ? `${whoName(pr[0])} → ${whoName(pr[1])}` : '';
+          const meta = [who, val(s.when)].filter(Boolean).join('  ·  ');
+          if (meta) { font(400, 20, F_MONO); eyebrow(ellipsize(meta, maxW - 72 - meta.length * 4), M + 72, yy + 88, 'left', DIM, 20); }
+        }));
+      } });
+      if (val(N.moment)) { const mh = 80 + paraH(N.moment, maxW - 72, 32, 3, 46) + 26; blocks.push({ hh: mh, gap: 90, draw: (y) => layer(E(1.6), () => { box(M, y, maxW, mh, '결정적 순간', KEY); para(val(N.moment), M + 36, y + 104, maxW - 72, 32, '#ffffff', 3, 46); }) }); }
+      if (val(N.inner)) { const ih = 80 + paraH(N.inner, maxW - 72, 32, 3, 46) + 26; blocks.push({ hh: ih, gap: 30, draw: (y) => layer(E(1.9), () => { box(M, y, maxW, ih, '속마음 · 말로는 못 한 것', KEY_SOFT, { dashed: true }); para(val(N.inner), M + 36, y + 104, maxW - 72, 32, '#ffffff', 3, 46); }) }); }
+      stack(blocks);
+    }
+
+    /* ---------- 첫인상과 지금 ---------- */
+    else if (key === 'impression') {
+      bg(B); topline(); head('BEFORE / NOW', '첫인상과 지금');
+      const I = D.impression; const cw = (maxW - 30) / 2; const blocks = [];
+      [['pc', I.pcFirst, I.pcNow, `${n.pc}의 눈에 비친 ${n.npc}`], ['npc', I.npcFirst, I.npcNow, `${n.npc}의 눈에 비친 ${n.pc}`]].forEach(([w, a, b, lab], k) => {
+        if (!val(a) && !val(b)) return; const c = w === 'pc' ? A : B;
+        const ch = 104 + Math.max(paraH(a || '—', cw - 64, 30, 5, 44), paraH(b || '—', cw - 64, 32, 5, 46, 700)) + 30;
+        blocks.push({ hh: 56 + ch, gap: blocks.length ? 90 : 0, draw: (y) => layer(E(0.3 + k * 0.6), () => {
+          dot(M, y + 24, c); font(700, 28); txt(ellipsize(lab, maxW - 30), M + 26, y + 28, soft(c));
+          box(M, y + 56, cw, ch, '처음', 'rgba(255,255,255,.22)'); para(val(a) || '—', M + 32, y + 56 + 104, cw - 64, 30, MUTED, 5, 44);
+          box(M + cw + 30, y + 56, cw, ch, '지금', c); para(val(b) || '—', M + cw + 62, y + 56 + 104, cw - 64, 32, '#ffffff', 5, 46, 700);
+          ctx.fillStyle = BG; ctx.fillRect(W / 2 - 24, y + 56 + ch / 2 - 22, 48, 44); font(700, 34); txt('→', W / 2, y + 56 + ch / 2 + 12, KEY, 'center');
+        }) });
+      });
+      stack(blocks);
+    }
+
+    /* ---------- 올해의 칭호 ---------- */
+    else if (key === 'title') {
+      bg(mix(A, B, 0.5)); topline(); head('PAIR OF THE YEAR', '올해의 칭호');
+      const f = fit(val(D.title.name), maxW - 140, 4, [88, 80, 72, 64, 56], 700); const lh = Math.round(f.size * 1.3);
+      const hh = 150 + f.lines.length * lh;
+      stack([
+        { hh, gap: 0, draw: (y) => pop(E(0.3, 0.6), W / 2, y + hh / 2, () => holo(M, y, maxW, hh, -0.015, () => {
+          eyebrow(`${YEAR} AWARD`, W / 2, y + 70, 'center', rgba(INK, 0.6), 20);
+          font(700, f.size); f.lines.forEach((l, i) => txt(l, W / 2, y + 96 + (i + 0.8) * lh, INK, 'center'));
+        }), 0.85) },
+        { ...centerPara(D.title.why, 34, 52, 4, 1.2), gap: 90 },
+      ]);
+    }
+
+    /* ---------- 한 줄 처방 · 예고편 ---------- */
+    else {
+      bg(B); topline(); head(`${YEAR + 1} PATCH NOTE`, '한 줄 처방');
+      const R = D.rx; const f = fit(val(R.line), maxW - 80, 5, [58, 52, 48, 44, 40], 700); const lh = Math.round(f.size * 1.4);
+      const bh = 130 + f.lines.length * lh + (val(R.dose) ? 90 : 40);
+      stack([
+        { hh: bh, gap: 0, draw: (y) => {
+          layer(E(0.3), () => {
+            box(M, y, maxW, bh, `Rx · ${n.pc} · ${n.npc} 님께`, KEY);
+            font(700, f.size); f.lines.forEach((l, i) => txt(l, M + 40, y + 120 + (i + 0.85) * lh, '#ffffff'));
+            if (val(R.dose)) eyebrow(`복용법 ▸ ${val(R.dose)}`, M + 40, y + bh - 46, 'left', DIM, 22);
+          });
+          pop(E(1.0, 0.45), W - M - 170, y + bh, () => {
+            ctx.save(); ctx.translate(W - M - 170, y + bh); ctx.rotate(-0.06);
+            prect(ctx, -150, -48, 300, 96, 6); ctx.fillStyle = KEY; ctx.fill();
+            font(700, 40); ctx.textBaseline = 'middle'; txt('최종 판정', 0, 3, '#1b0614', 'center'); ctx.textBaseline = 'alphabetic'; ctx.restore();
+          }, 1.6);
+        } },
+        { hh: val(R.trailer) ? 64 + paraH(R.trailer, maxW, 42, 3, 60, 700) : 0, gap: 160, draw: (y) => layer(E(1.5), () => {
+          eyebrow(`COMING ${YEAR + 1}`, M, y + 22); para(val(R.trailer), M, y + 92, maxW, 42, '#ffffff', 3, 60, 700);
+        }) },
+      ]);
+    }
+
+    bottomline(); vignette();
     ctx.restore();
   }
 
   /* 화면 낭독기용 각 장의 내용 */
-  function pageText(i) {
-    const n = names(); const d = derived();
-    if (i === 0) return `${YEAR} 두 사람의 연말 페어 리캡. ${n.pc}, ${n.npc}.`;
-    if (i <= CATS.length) {
-      const it = state.items[i - 1]; const v = (x) => val(x) || '기록 없음';
-      return `장면 ${i}, ${CATS[i - 1].label}: ${v(it.summary)}. 날짜 ${v(it.date)}. ${n.pc}: ${v(it.pc)}. ${n.npc}: ${v(it.npc)}. 속마음: ${v(it.inner)}.`;
+  function pageText(key) {
+    const D = state.data; const n = names();
+    switch (key) {
+      case 'cover': return `${YEAR} 두 사람의 연말 페어 리캡. ${n.pc}, ${n.npc}.`;
+      case 'word': return `올해를 한 단어로: ${D.pair.word}. ${D.pair.wordWhy}`;
+      case 'temp': return '관계 온도. ' + D.temp.map((x) => `${x.q} ${x.value}도, ${x.event}`).join('. ');
+      case 'quotes': return `올해의 대사. ${n.pc}: ${D.quotes.pc.line}. ${n.npc}: ${D.quotes.npc.line}.`;
+      case 'stats': return '숫자로 본 올해. ' + D.stats.filter((x) => x.label).map((x) => `${x.label} ${x.value}${x.unit}`).join(', ');
+      case 'fight': return `가장 많이 싸운 주제: ${D.fight.topic}. ${n.pc}: ${D.fight.pc}. ${n.npc}: ${D.fight.npc}.`;
+      case 'soothe': return `가장 잘 달랜 순간: ${D.soothe.title}. ${D.soothe.before} ${D.soothe.action} ${D.soothe.after}`;
+      case 'names': return '호칭 변천사: ' + D.names.steps.map((x) => x.name).join(', ') + '. ' + D.names.moment;
+      case 'impression': return `첫인상과 지금. ${n.pc}의 눈에 비친 ${n.npc}: ${D.impression.pcFirst}, 지금은 ${D.impression.pcNow}. ${n.npc}의 눈에 비친 ${n.pc}: ${D.impression.npcFirst}, 지금은 ${D.impression.npcNow}.`;
+      case 'title': return `올해의 칭호: ${D.title.name}. ${D.title.why}`;
+      default: return `한 줄 처방, 최종 판정: ${D.rx.line}. ${D.rx.trailer}`;
     }
-    if (i === CATS.length + 1) return `올해의 페어 칭호: ${d.title}. ` + d.gauges.map((g) => `${g.label} ${g.value}%`).join(', ');
-    if (i === CATS.length + 2) return '연말 결산 보고서. ' + CATS.map((c, k) => `${c.label}: ${val(state.items[k].summary) || '기록 없음'}`).join('. ');
-    return `한 줄 처방, 최종 판정: ${d.rx}`;
   }
 
   /* ---------- 화면: 리캡을 한 장씩 ---------- */
-  const deck = { idx: 0, raf: 0, k: 1, hinted: false };
+  const deck = { idx: 0, raf: 0, k: 1, hinted: false, list: [] };
 
   function sizeStage() {
     const st = $('#stage'); const cs = getComputedStyle(st);
@@ -647,7 +739,7 @@
   function draw(t) {
     const ctx = $('#sheet').getContext('2d');
     ctx.setTransform(deck.k, 0, 0, $('#sheet').height / PH, 0, 0);
-    paintPage(ctx, deck.idx, t);
+    paintPage(ctx, deck.list[deck.idx].k, t, deck.idx, deck.list.length);
   }
   function animate() {
     cancelAnimationFrame(deck.raf);
@@ -659,28 +751,30 @@
 
   function buildSegs() {
     const segs = $('#segs'); segs.textContent = '';
-    PAGE_NAMES.forEach((nm, k) => segs.append(h('li', {}, h('button', { type: 'button', class: 'seg', 'aria-label': (k + 1) + '번째 장: ' + nm, title: nm, onclick: () => goPage(k) }))));
-    $('#deck-total').textContent = '/ ' + String(PAGE_COUNT).padStart(2, '0');
+    deck.list.forEach((p, k) => segs.append(h('li', {}, h('button', { type: 'button', class: 'seg', 'aria-label': (k + 1) + '번째 장: ' + p.name, title: p.name, onclick: () => goPage(k) }))));
+    $('#deck-total').textContent = '/ ' + String(deck.list.length).padStart(2, '0');
+    $('#btn-save-all').firstElementChild.textContent = `전체 ${deck.list.length}장 저장`;
   }
 
   function goPage(i) {
-    deck.idx = Math.max(0, Math.min(PAGE_COUNT - 1, i));
-    const last = deck.idx === PAGE_COUNT - 1;
+    const N = deck.list.length;
+    deck.idx = Math.max(0, Math.min(N - 1, i));
+    const last = deck.idx === N - 1;
     $$('#segs li').forEach((li, k) => {
       li.classList.toggle('done', k < deck.idx); li.classList.toggle('now', k === deck.idx);
       if (k === deck.idx) li.firstElementChild.setAttribute('aria-current', 'step'); else li.firstElementChild.removeAttribute('aria-current');
     });
     $('#deck-now').textContent = String(deck.idx + 1).padStart(2, '0');
-    $('#deck-name').textContent = PAGE_NAMES[deck.idx];
+    $('#deck-name').textContent = deck.list[deck.idx].name;
     $('#btn-page-prev').disabled = deck.idx === 0;
     $('#btn-page-next').hidden = last; $('#btn-save-all').hidden = !last; $('#deck-end').hidden = !last;
-    $('#btn-rx').hidden = !!state.rx.trim();
-    $('#btn-page-next').firstElementChild.textContent = deck.idx === 0 ? '시작하기' : deck.idx === PAGE_COUNT - 2 ? '최종 판정 보기' : '다음';
-    if (last) setTimeout(() => { if ($('#deck').classList.contains('active') && deck.idx === PAGE_COUNT - 1) confetti(); }, reduced ? 0 : 1700);
-    $('#sheet').setAttribute('aria-label', pageText(deck.idx));
+    $('#btn-page-next').firstElementChild.textContent = deck.idx === 0 ? '시작하기' : deck.idx === N - 2 ? '마지막 장 보기' : '다음';
+    if (last && N > 1) setTimeout(() => { if ($('#deck').classList.contains('active') && deck.idx === N - 1) confetti(); }, reduced ? 0 : 1500);
+    $('#sheet').setAttribute('aria-label', pageText(deck.list[deck.idx].k));
     sizeStage(); animate();
   }
   function openDeck() {
+    deck.list = pages();
     show('deck'); $('#deck').classList.remove('clean'); buildSegs();
     requestAnimationFrame(() => goPage(0));
     loadFonts().then(() => { if ($('#deck').classList.contains('active')) draw(null); });
@@ -701,10 +795,9 @@
     $('#btn-page-prev').addEventListener('click', () => goPage(deck.idx - 1));
     $('#btn-page-next').addEventListener('click', () => goPage(deck.idx + 1));
     $('#btn-save').addEventListener('click', () => savePages([deck.idx]));
-    $('#btn-save-all').addEventListener('click', () => savePages(PAGE_NAMES.map((_, k) => k)));
+    $('#btn-save-all').addEventListener('click', () => savePages(deck.list.map((_, k) => k)));
     $('#btn-copy').addEventListener('click', async () => toast((await copyText(reportText())) ? '결과를 복사했어요' : '복사에 실패했어요'));
-    $('#btn-rx').addEventListener('click', () => { state.rxSeed = (state.rxSeed || 0) + 1; save(); goPage(deck.idx); });
-    $('#btn-edit').addEventListener('click', () => { show('form'); goStep(0); });
+    $('#btn-edit').addEventListener('click', () => show('make'));
     $('#btn-reset').addEventListener('click', resetAll);
     document.addEventListener('keydown', (e) => {
       if (!el.classList.contains('active') || e.target.closest('input, textarea')) return;
@@ -716,20 +809,18 @@
   }
 
   function allText() {
-    const n = names(); const d = derived();
-    return [n.pc, n.npc, d.title, d.rx, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×%/·→—…※★♥▸⚠!?:.,_□-', '두 사람의 연말 페어 리캡 올해의 칭호 결산 보고서 기록 없음 날짜 속마음 아직 적히지 않은 장면 재미로 매긴 수치예요 내년 두 사람에게 한 줄 처방 처방전 님께 복용법 하루 한 번 일 최종 판정 말로는 못 한 것 업데이트 나중에',
-      ...CATS.flatMap((c) => [c.label, c.q]), ...GAUGES.map((g) => g.label), ...state.items.flatMap((i) => Object.values(i))].join('');
+    const flat = (o) => (o == null ? '' : typeof o === 'object' ? Object.values(o).map(flat).join('') : String(o));
+    return flat(state.data) + PAGE_DEFS.map((p) => p.name).join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×%/·→—…“”°▸?!:.,-–두 사람의 연말 페어 리캡 결정적 순간 속마음 말로는 못 한 것 처음 지금 눈에 비친 복용법 님께 최종 판정 빈도 그래서 분기 무승부';
   }
   async function loadFonts() {
     if (!(document.fonts && document.fonts.load)) return;
     const text = allText();
-    await Promise.all([`400 40px ${F_PX}`, `700 40px ${F_PX}`, `400 40px ${F_MONO}`]
-      .map((f) => document.fonts.load(f, text).catch(() => null)));
+    await Promise.all([`400 40px ${F_PX}`, `700 40px ${F_PX}`, `400 40px ${F_MONO}`].map((f) => document.fonts.load(f, text).catch(() => null)));
   }
 
   function pageBlob(i) {
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
-    paintPage(cv.getContext('2d'), i, null);
+    paintPage(cv.getContext('2d'), deck.list[i].k, null, i, deck.list.length);
     return new Promise((res) => cv.toBlob(res, 'image/png'));
   }
   async function savePages(list) {
@@ -756,26 +847,30 @@
   }
 
   function resetAll() {
-    if (!confirm('입력한 기록을 모두 지우고 처음부터 다시 할까요?')) return;
-    state = blank(); step = 0; restored = false;
+    if (!confirm('붙여 넣은 기록을 모두 지우고 처음부터 다시 할까요?')) return;
+    state = blankState(); restored = false;
     try { localStorage.removeItem(STORE_KEY); } catch (e) { /* noop */ }
-    applyColors(); buildForm(); $('#resume-note').hidden = true; show('intro');
+    applyColors(); buildMake(); $('#paste').value = ''; $('#resume-note').hidden = true; show('intro');
   }
 
   function reportText() {
-    const n = names(); const d = derived();
-    const out = [`✦ ${YEAR} 페어 리캡 | ${n.pc} × ${n.npc}`, `올해의 칭호: ${d.title}`, ''];
-    CATS.forEach((cat, i) => {
-      const it = state.items[i]; const v = (x) => val(x) || '기록 없음';
-      out.push(`${i + 1}. ${cat.emoji} ${cat.label} — ${v(it.summary)}`,
-        `   · 날짜 느낌: ${v(it.date)}`, `   · ${n.pc} 반응: ${v(it.pc)}`, `   · ${n.npc} 반응: ${v(it.npc)}`, `   · 속마음: ${v(it.inner)}`, '');
-    });
-    out.push('℞ 내년 두 사람에게 한 줄 처방 (최종 판정)', d.rx);
-    return out.join('\n');
+    const D = state.data; const n = names(); const v = (x) => val(x) || '—';
+    const out = [`✦ ${YEAR} 페어 리캡 | ${n.pc} × ${n.npc}`, ''];
+    if (val(D.pair.word)) out.push(`올해를 한 단어로: ${D.pair.word} — ${v(D.pair.wordWhy)}`, '');
+    if (D.temp.some((x) => val(x.event))) out.push('관계 온도', ...D.temp.map((x) => `· ${x.q} ${str(x.value)}° ${v(x.event)}`), '');
+    if (val(D.quotes.pc.line) || val(D.quotes.npc.line)) out.push('올해의 대사', `· ${n.pc}: "${v(D.quotes.pc.line)}"`, `· ${n.npc}: "${v(D.quotes.npc.line)}"`, '');
+    if (D.stats.some((x) => val(x.label))) out.push('숫자로 본 올해', ...D.stats.filter((x) => val(x.label)).map((x) => `· ${x.label}: ${x.value}${x.unit} (${v(x.note)})`), '');
+    if (val(D.fight.topic)) out.push(`가장 많이 싸운 주제: ${D.fight.topic}`, `· ${n.pc}: ${v(D.fight.pc)}`, `· ${n.npc}: ${v(D.fight.npc)}`, '');
+    if (val(D.soothe.title) || val(D.soothe.action)) out.push(`가장 잘 달랜 순간: ${v(D.soothe.title)}`, `· ${v(D.soothe.before)} → ${v(D.soothe.action)} → ${v(D.soothe.after)}`, '');
+    if (D.names.steps.length) out.push(`호칭 변천사: ${D.names.steps.map((x) => x.name).join(' → ')}`, `· ${v(D.names.moment)}`, '');
+    if (val(D.impression.pcNow) || val(D.impression.npcNow)) out.push('첫인상과 지금', `· ${n.pc}→${n.npc}: ${v(D.impression.pcFirst)} → ${v(D.impression.pcNow)}`, `· ${n.npc}→${n.pc}: ${v(D.impression.npcFirst)} → ${v(D.impression.npcNow)}`, '');
+    if (val(D.title.name)) out.push(`올해의 칭호: ${D.title.name}`, '');
+    if (val(D.rx.line)) out.push(`℞ 한 줄 처방 (최종 판정): ${D.rx.line}`, `· 복용법: ${v(D.rx.dose)}`, `· ${YEAR + 1} 예고: ${v(D.rx.trailer)}`);
+    return out.join('\n').trim();
   }
 
   /* ---------------------------------------------------------
-     배경 와이어프레임 · 하트 컨페티
+     마지막 장 컨페티
      --------------------------------------------------------- */
   let confettiRaf = 0;
   function confetti() {
@@ -783,12 +878,12 @@
     const cv = $('#confetti'); const ctx = cv.getContext('2d');
     const dpr = Math.min(2, devicePixelRatio || 1); const W = innerWidth; const H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = [state.pcColor, state.npcColor, '#ff3d9a', '#ffffff', '#ffc8ec', '#b4ecff', '#fff3b4'];
+    const cols = [state.pcColor, state.npcColor, KEY, '#ffffff'];
     const heart = new Path2D(HEART_D);
-    const ps = Array.from({ length: 140 }, (_, i) => {
+    const ps = Array.from({ length: 110 }, (_, i) => {
       const side = i % 2 ? 1 : -1; const ang = (-Math.PI / 2) + side * (0.2 + Math.random() * 0.7);
       const sp = 9 + Math.random() * 12;
-      return { x: W / 2 - side * W * 0.42, y: H * 0.8, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, k: 2 + Math.random() * 2.5, shape: i % 3, rot: (Math.random() - 0.5) * 0.6, c: cols[i % cols.length], life: 1 };
+      return { x: W / 2 - side * W * 0.42, y: H * 0.8, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, k: 2 + Math.random() * 2.5, shape: i % 2, rot: (Math.random() - 0.5) * 0.6, c: cols[i % cols.length], life: 1 };
     });
     cancelAnimationFrame(confettiRaf);
     const step = () => {
@@ -797,9 +892,7 @@
         p.vy += 0.3; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.life -= 0.006;
         if (p.life <= 0 || p.y > H + 30) continue; alive = true;
         ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2); ctx.translate(Math.round(p.x), Math.round(p.y)); ctx.rotate(p.rot); ctx.fillStyle = p.c;
-        if (p.shape === 0) { ctx.scale(p.k, p.k); ctx.translate(-3.5, -3); ctx.fill(heart); }
-        else if (p.shape === 1) ctx.fillRect(-p.k * 1.5, -p.k * 1.5, p.k * 3, p.k * 3);
-        else { const k = p.k * 3; ctx.beginPath(); ctx.moveTo(0, -k); ctx.quadraticCurveTo(0, 0, k, 0); ctx.quadraticCurveTo(0, 0, 0, k); ctx.quadraticCurveTo(0, 0, -k, 0); ctx.quadraticCurveTo(0, 0, 0, -k); ctx.fill(); }
+        if (p.shape === 0) { ctx.scale(p.k, p.k); ctx.translate(-3.5, -3); ctx.fill(heart); } else ctx.fillRect(-p.k * 1.5, -p.k * 1.5, p.k * 3, p.k * 3);
         ctx.restore();
       }
       if (alive) confettiRaf = requestAnimationFrame(step); else ctx.clearRect(0, 0, W, H);
@@ -812,20 +905,19 @@
      --------------------------------------------------------- */
   function init() {
     $$('[data-year]').forEach((el) => { el.textContent = YEAR; });
-    applyColors(); buildForm(); bindDeck(); 
+    applyColors(); buildMake(); bindDeck();
     $('#resume-note').hidden = !restored;
 
-    $('#btn-start').addEventListener('click', () => { show('form'); goStep(step); });
+    $('#btn-start').addEventListener('click', () => show('make'));
     $('#btn-sample').addEventListener('click', () => {
-      if (restored && !confirm('작성 중인 기록 대신 예시를 불러올까요? (기존 기록은 지워져요)')) return;
-      state = Object.assign(blank(), JSON.parse(JSON.stringify(SAMPLE)));
-      restored = false; step = 0; save(); applyColors(); buildForm(); openDeck();
+      if (restored && !confirm('붙여 넣은 기록 대신 예시를 불러올까요? (기존 기록은 지워져요)')) return;
+      state.data = applyJSON(blankData(), SAMPLE).d; restored = false; save(); renderProgress(); openDeck();
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
-    $('#btn-prev').addEventListener('click', () => goStep(step - 1));
-    $('#btn-next').addEventListener('click', () => {
-      if (step === STEP_COUNT - 1) openDeck(); else goStep(step + 1);
-    });
+    $('#paste').addEventListener('input', onPaste);
+    $('#btn-apply').addEventListener('click', applyPaste);
+    $('#btn-view').addEventListener('click', openDeck);
+    $('#btn-clear').addEventListener('click', resetAll);
   }
 
   init();

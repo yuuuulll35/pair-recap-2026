@@ -26,26 +26,52 @@
           <span class="t-en">PAIR RECAP</span>
           <span class="t-ko">두 사람의 연말 페어 리캡</span>
         </h1>
-        <p class="hero-sub">싸우고, 달래고, 챙기고, 부르는 이름이 달라지기까지.<br />올해 두 사람의 로그를 네 장면으로 결산해요.</p>
+        <p class="hero-sub">OOC 프롬프트를 보내고 AI의 답변을 붙여 넣으면 끝.<br />한 단어, 온도, 대사, 숫자, 싸움과 화해, 호칭까지 올해를 결산해요.</p>
         <div class="intro-actions">
           <button class="btn primary big" id="btn-start" type="button"><span>리캡 만들기</span></button>
           <button class="btn ghost" id="btn-sample" type="button">예시로 먼저 보기</button>
         </div>
-        <p class="intro-note" id="resume-note" hidden>이전에 쓰던 기록이 남아 있어요. 이어서 작성돼요.</p>
+        <p class="intro-note" id="resume-note" hidden>이전에 붙여 넣은 기록이 남아 있어요. 이어서 채울 수 있어요.</p>
       </div>
     </section>
 
-    <!-- 2. 입력 -->
-    <section id="form" class="screen" aria-label="기록 입력">
-      <header class="form-head">
+    <!-- 2. 만들기: OOC 프롬프트를 보내고 AI의 JSON 답변을 붙여 넣습니다 -->
+    <section id="make" class="screen" aria-label="리캡 만들기">
+      <header class="make-head">
         <button class="icon-btn" id="btn-home" type="button" aria-label="처음으로">←</button>
-        <div class="steps" id="steps" role="tablist" aria-label="입력 단계"></div>
-        <span class="step-count" id="step-count">1 / 6</span>
+        <span class="make-title">리캡 만들기</span>
+        <span class="step-count" id="progress-count">0 / 10</span>
       </header>
-      <div class="form-stage" id="form-stage"></div>
+      <div class="make-body">
+        <section class="card">
+          <div class="win-bar"><b>01 · OOC 프롬프트</b></div>
+          <div class="card-body">
+            <p class="card-desc">롤플레잉 중인 채팅방에 순서대로 하나씩 보내 주세요. 1번에 AI가 “준비됨”이라고 답하면 2번부터 JSON 답변이 와요.</p>
+            <ol class="psteps" id="prompt-steps"></ol>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="win-bar"><b>02 · 답변 붙여넣기</b></div>
+          <div class="card-body">
+            <p class="card-desc">AI의 답변을 그대로 붙여 넣으세요. 앞뒤 설명이 섞여 있어도 JSON만 찾아 읽고, 여러 답변을 한꺼번에 붙여도 돼요. 마음에 안 드는 부분은 그 단계만 다시 받아 붙이면 덮어써요.</p>
+            <textarea id="paste" class="paste" spellcheck="false" placeholder="```json&#10;{ &quot;pair&quot;: { &quot;pc&quot;: &quot;…&quot;, &quot;npc&quot;: &quot;…&quot; }, … }&#10;```"></textarea>
+            <button class="btn primary" id="btn-apply" type="button" disabled><span>리캡에 반영</span></button>
+            <ul class="progress" id="progress" aria-label="채워진 항목"></ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="win-bar"><b>03 · 두 사람의 색</b></div>
+          <div class="card-body colors">
+            <div class="color-row"><span class="lab"><i class="dot a"></i><span id="lab-pc">PC</span></span><div class="swatches" id="sw-pcColor"></div></div>
+            <div class="color-row"><span class="lab"><i class="dot b"></i><span id="lab-npc">NPC</span></span><div class="swatches" id="sw-npcColor"></div></div>
+          </div>
+        </section>
+      </div>
       <footer class="form-foot">
-        <button class="btn ghost" id="btn-prev" type="button">이전</button>
-        <button class="btn primary" id="btn-next" type="button"><span>다음</span></button>
+        <button class="btn ghost" id="btn-clear" type="button">초기화</button>
+        <button class="btn primary" id="btn-view" type="button" disabled><span>리캡 보기</span></button>
       </footer>
     </section>
 
@@ -63,15 +89,14 @@
       </header>
       <div class="stage" id="stage"><canvas id="sheet" role="img" aria-label=""></canvas></div>
       <div class="deck-end" id="deck-end" hidden>
-        <button class="link-btn" id="btn-rx" type="button">다른 처방 받기 ↻</button>
         <button class="link-btn" id="btn-copy" type="button">결과 텍스트 복사</button>
-        <button class="link-btn" id="btn-edit" type="button">기록 수정</button>
+        <button class="link-btn" id="btn-edit" type="button">답변 다시 붙이기</button>
         <button class="link-btn" id="btn-reset" type="button">다시 하기</button>
       </div>
       <nav class="deck-nav" aria-label="페이지 이동">
         <button class="icon-btn" id="btn-page-prev" type="button" aria-label="이전 장">←</button>
         <button class="btn primary big" id="btn-page-next" type="button"><span>다음</span></button>
-        <button class="btn primary big" id="btn-save-all" type="button" hidden><span>전체 8장 저장</span></button>
+        <button class="btn primary big" id="btn-save-all" type="button" hidden><span>전체 저장</span></button>
       </nav>
     </section>
   </main>
