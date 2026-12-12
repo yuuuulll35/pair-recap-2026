@@ -68,7 +68,7 @@
      설정만 받는 단계를 따로 두지 않고, 같은 기준을 각 프롬프트 앞에 짧게 넣습니다. */
   const RULES = `기존 롤플레잉 잠시 중단. AI가 출력. 올해 두 사람의 연말 페어 리캡용 데이터를 만든다. PC = 유저 쪽 인물, NPC = AI가 연기하는 인물.
 기준: 기존 설정, 성격, 말투, 관계성, 서사, 캐릭터 정보, 유저노트, 로어북, 지금까지 RP에서 쌓인 사건과 감정을 종합한다. 부족한 부분은 두 사람의 성격과 관계에 맞게 추정하고, 맥락에 없는 큰 사건은 지어내지 않는다. 필요하면 PC 대사도 만들어도 된다.
-출력: 설명 없이 아래 JSON 하나만 코드 블록으로. 키 이름은 그대로, 모르는 값은 "". 지정한 길이를 지켜 잘리지 않게 한다.`;
+출력: 설명 없이 아래 JSON 하나만 코드 블록으로. 키 이름은 그대로, 모르는 값은 "". 값 안에서 대사를 인용할 때는 큰따옴표 대신 ‘ ’를 쓴다. 지정한 길이를 지켜 잘리지 않게 한다.`;
   const PROMPTS = [
     { t: '올해 개요', x: `[OOC 1/3 · 올해 개요] ${RULES}
 pair: pc·npc는 실제 이름. word는 올해 두 사람을 담은 단어 하나(6자 이내), wordWhy는 그 이유 1문장.
@@ -163,14 +163,34 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     }
     return null;
   }
+  /* AI가 문자열 안에 큰따옴표를 그대로 넣는 경우("pc":""안 먹어."라며 …")를 고칩니다.
+     따옴표 뒤가 , } ] : 나 글 끝이면 문자열을 닫는 따옴표로, 아니면 글자 속 따옴표로 봅니다. */
+  function fixQuotes(t) {
+    let out = ''; let inStr = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (!inStr) { if (ch === '"') inStr = true; out += ch; continue; }
+      if (ch === '\\') { out += ch + (t[i + 1] || ''); i++; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch !== '"') { out += ch; continue; }
+      let j = i + 1; while (j < t.length && /\s/.test(t[j])) j++;
+      const nx = t[j];
+      let closes = nx === undefined || nx === '}' || nx === ']' || nx === ':';
+      if (nx === ',') { let k = j + 1; while (k < t.length && /\s/.test(t[k])) k++; closes = k >= t.length || /["{\[\]}\d\-tfn]/.test(t[k]); }
+      if (closes) { inStr = false; out += ch; } else out += '\\"';
+    }
+    return out;
+  }
   function extractJSON(raw) {
     raw = String(raw || ''); const found = [];
     const tryParse = (t) => {
       t = t.trim().replace(/,\s*([}\]])/g, '$1');
       const ok = (o) => o && typeof o === 'object' && !Array.isArray(o);
-      try { const o = JSON.parse(t); if (ok(o)) { found.push(o); return true; } } catch (e) { /* 다음 방법 */ }
-      const r = repairJSON(t);
-      if (r && r !== t) { try { const o = JSON.parse(r); if (ok(o)) { found.push(o); return true; } } catch (e) { /* noop */ } }
+      for (const c of [t, fixQuotes(t)]) {
+        try { const o = JSON.parse(c); if (ok(o)) { found.push(o); return true; } } catch (e) { /* 다음 방법 */ }
+        const r = repairJSON(c);
+        if (r && r !== c) { try { const o = JSON.parse(r); if (ok(o)) { found.push(o); return true; } } catch (e) { /* noop */ } }
+      }
       return false;
     };
     const fence = /```(?:json)?\s*([\s\S]*?)```/gi; let m;
@@ -187,6 +207,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       if (end < 0) { tryParse(raw.slice(i)); break; }
       if (tryParse(raw.slice(i, end + 1))) i = end + 1; else i++;
     }
+    if (!found.length) { const a = raw.indexOf('{'); const b = raw.lastIndexOf('}'); if (a >= 0) tryParse(raw.slice(a, b > a ? b + 1 : undefined)); }
     return found;
   }
 
