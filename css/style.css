@@ -86,15 +86,9 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 /* ==========================================================
    1. 인트로
    ========================================================== */
-#intro { position: relative; overflow: hidden; flex-direction: column; align-items: center; justify-content: center; padding: calc(36px + var(--safe-t)) 0 0; }
-#sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.intro-glow { position: absolute; inset: 0; pointer-events: none; filter: blur(70px); opacity: 0.32; }
-.intro-glow i { position: absolute; width: 48vmax; height: 48vmax; border-radius: 50%; }
-.intro-glow i:nth-child(1) { background: var(--key); left: -14vmax; top: -20vmax; animation: orbit 14s ease-in-out infinite; }
-.intro-glow i:nth-child(2) { background: var(--a); right: -22vmax; top: 18%; opacity: 0.7; animation: orbit 18s -5s ease-in-out infinite reverse; }
-.intro-glow i:nth-child(3) { background: var(--b); left: 18%; bottom: -30vmax; opacity: 0.6; animation: orbit 16s -9s ease-in-out infinite; }
-@keyframes orbit { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(9vmax, 6vmax) scale(1.18); } 66% { transform: translate(-7vmax, 4vmax) scale(0.88); } }
+#intro { position: relative; overflow: hidden; flex-direction: column; align-items: center; justify-content: center; padding: calc(36px + var(--safe-t)) 0 40px; }
 
+#pix { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .intro-body { position: relative; z-index: 1; width: 100%; max-width: 1120px; padding: 0 24px; display: grid; grid-template-areas: "copy" "fan" "cta"; align-items: center; }
 .intro-copy { grid-area: copy; }
 .intro-cta { grid-area: cta; }
@@ -125,15 +119,15 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 }
 
 .fan { grid-area: fan; position: relative; height: 330px; display: grid; place-items: center; perspective: 900px; margin: 18px 0 8px; animation: rise 0.8s 0.5s var(--ease) both; }
-.fan-card { position: absolute; width: 150px; aspect-ratio: 9 / 16; border-radius: 8px; background: var(--bg); box-shadow: 0 0 0 1px var(--line2), 0 26px 60px -22px color-mix(in srgb, var(--key) 70%, transparent); }
-.fan-card.l { animation: bobL 5.2s ease-in-out infinite; filter: brightness(0.7); }
-.fan-card.r { animation: bobR 5.8s ease-in-out infinite; filter: brightness(0.7); }
+.fan-card { position: absolute; width: 150px; aspect-ratio: 9 / 16; border-radius: 8px; background: var(--bg); will-change: transform; box-shadow: 0 0 0 1px var(--line2), 0 26px 60px -22px color-mix(in srgb, var(--key) 70%, transparent); }
+.fan-card.l { animation: bobL 5.2s ease-in-out infinite; opacity: 0.72; }
+.fan-card.r { animation: bobR 5.8s ease-in-out infinite; opacity: 0.72; }
 .fan-card.c { z-index: 2; animation: bobC 4.4s ease-in-out infinite; }
 .fan-card.c.flip { animation: flipIn 0.75s cubic-bezier(0.3, 1.4, 0.5, 1) both, bobC 4.4s 0.75s ease-in-out infinite; }
 @keyframes bobC { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes bobL { 0%, 100% { transform: translateX(-58%) rotate(-12deg) scale(0.84); } 50% { transform: translateX(-62%) translateY(10px) rotate(-14deg) scale(0.84); } }
 @keyframes bobR { 0%, 100% { transform: translateX(58%) rotate(12deg) scale(0.84); } 50% { transform: translateX(62%) translateY(10px) rotate(14deg) scale(0.84); } }
-@keyframes flipIn { from { transform: rotateY(-100deg) scale(0.85); filter: brightness(2); } to { transform: none; filter: none; } }
+@keyframes flipIn { from { transform: rotateY(-100deg) scale(0.85); } to { transform: none; } }
 .fan-label { position: absolute; bottom: -2px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; color: var(--key-soft); white-space: nowrap; }
 @media (min-width: 900px) {
   .fan { height: min(600px, 74vh); margin: 0; }
@@ -147,12 +141,6 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .btn.shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.6) 50%, transparent 65%); transform: translateX(-120%); animation: shine 3.4s 2s infinite; }
 @keyframes shine { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
 
-.marquee { position: relative; z-index: 1; width: 112%; margin: 46px 0 0 -6%; overflow: hidden; background: var(--key); color: var(--on-key); transform: rotate(-2.2deg); padding: 11px 0; animation: rise 0.7s 1.5s var(--ease) both; }
-.marquee.alt { background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--key-soft); border-block: 1px solid color-mix(in srgb, var(--key) 55%, transparent); transform: rotate(1.6deg); margin-top: -8px; margin-bottom: 30px; animation-delay: 1.6s; }
-.mq-track { display: flex; width: max-content; animation: mq 34s linear infinite; font-family: var(--px); font-weight: 700; font-size: 15px; white-space: nowrap; }
-.marquee.alt .mq-track { animation-direction: reverse; animation-duration: 44s; font-family: var(--mono); font-weight: 400; font-size: 13px; letter-spacing: 0.14em; }
-.mq-track span { padding: 0 16px; }
-@keyframes mq { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   #intro *, #intro *::after { animation: none !important; }
   .fan-card.l { transform: translateX(-58%) rotate(-12deg) scale(0.84); }
@@ -268,9 +256,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 @media (max-width: 899px) {
-  #intro { padding-top: 0; justify-content: flex-start; }
-  #intro .marquee { order: -1; margin-top: calc(14px + var(--safe-t)); }
-  #intro .marquee.alt { margin-top: -8px; margin-bottom: 26px; }
+  #intro { padding-top: calc(36px + var(--safe-t)); justify-content: flex-start; }
   .fan { height: 300px; }
   .fan-card { width: 138px; }
 }

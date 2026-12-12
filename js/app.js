@@ -391,6 +391,16 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     ctx.closePath();
   }
 
+  const LAYERS = new Map();
+  function layerCache(id, paint) {
+    let cv = LAYERS.get(id);
+    if (!cv) {
+      if (LAYERS.size > 8) LAYERS.delete(LAYERS.keys().next().value);
+      cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; paint(cv.getContext('2d')); LAYERS.set(id, cv);
+    }
+    return cv;
+  }
+
   /* key: 장 종류, t: 장이 열린 뒤 흐른 시간(초, null이면 완성 상태), pos/total: 쪽 번호 */
   function paintPage(ctx, key, t, pos, total) {
     const D = state.data; const n = names();
@@ -413,7 +423,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const sz = sizes[sizes.length - 1]; font(w, sz, f); return { size: sz, lines: lines(s, mw, maxLines) };
     };
     const spaced = (px, fn) => { const ok = 'letterSpacing' in ctx; if (ok) ctx.letterSpacing = px + 'px'; fn(); if (ok) ctx.letterSpacing = '0px'; };
-    const blob = (x, y, r, color, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(color, a)); g.addColorStop(0.5, rgba(color, a * 0.3)); g.addColorStop(1, rgba(color, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
     const eyebrow = (s, x, y, align = 'left', color = KEY, size = 22) => { font(400, size, F_MONO); spaced(4, () => txt(s, x + (align === 'center' ? 2 : 0), y, color, align)); };
     /* 두 겹 글자: 두 사람의 색이 살짝 어긋나 겹칩니다 */
     const duo = (s, x, y, size, align = 'left', gap = size / 40, e = 1) => {
@@ -428,18 +437,19 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const centerLines = (s, size, maxLines) => { font(400, size); let best = lines(s, maxW, maxLines); for (let mw = maxW; mw > maxW * 0.7 && best.length > 1 && best[best.length - 1].replace(/\s/g, '').length < 4; mw -= 20) { const ls = wrapLines(ctx, s, mw); if (ls.length > maxLines) break; best = ls; } return best; };
     const centerPara = (s, size, lh, maxLines, delay) => { if (!val(s)) return { hh: 0, gap: 0, draw: () => {} }; const ls = centerLines(val(s), size, maxLines); return { hh: ls.length * lh, gap: 80, draw: (y) => layer(E(delay), () => { font(400, size); ls.forEach((l, i) => txt(l, W / 2, y + size + i * lh, MUTED, 'center')); }) }; };
 
-    const bg = (c2) => {
-      ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
-      blob(W * 0.5, -260, 1300, KEY, 0.22);
-      blob(W * 0.5, H + 200, 1100, c2, 0.1);
-      ctx.fillStyle = 'rgba(255,255,255,.035)';
-      for (let x = 0; x <= W; x += 60) ctx.fillRect(x, 0, 1, H);
-      for (let y = 0; y <= H; y += 60) ctx.fillRect(0, y, W, 1);
-    };
-    const vignette = () => {
-      const g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.45, H * 0.9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.4)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    };
+    /* 배경과 비네트는 한 번 그려 두고 이미지로 붙입니다(매 프레임 그라디언트를 다시 그리지 않게) */
+    const bg = (c2) => ctx.drawImage(layerCache(`bg|${KEY}|${c2}`, (c) => {
+      c.fillStyle = BG; c.fillRect(0, 0, W, H);
+      const blobOn = (x, y, r, color, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(color, a)); g.addColorStop(0.5, rgba(color, a * 0.3)); g.addColorStop(1, rgba(color, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H); };
+      blobOn(W * 0.5, -260, 1300, KEY, 0.22); blobOn(W * 0.5, H + 200, 1100, c2, 0.1);
+      c.fillStyle = 'rgba(255,255,255,.035)';
+      for (let x = 0; x <= W; x += 60) c.fillRect(x, 0, 1, H);
+      for (let y = 0; y <= H; y += 60) c.fillRect(0, y, W, 1);
+    }), 0, 0, W, H);
+    const vignette = () => ctx.drawImage(layerCache('vig', (c) => {
+      const g = c.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.45, H * 0.9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.4)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }), 0, 0, W, H);
     const topline = () => {
       eyebrow(`PAIR RECAP ${YEAR}`, M, 128, 'left', MUTED);
       eyebrow(`${String(pos + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`, W - M, 128, 'right', DIM);
@@ -756,7 +766,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const aw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const ah = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     let w = aw; let hh = (w * PH) / PW; if (hh > ah) { hh = ah; w = (hh * PW) / PH; }
-    const cv = $('#sheet'); const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const cv = $('#sheet'); const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(hh) + 'px';
     cv.width = Math.max(1, Math.round(Math.floor(w) * dpr)); cv.height = Math.max(1, Math.round(Math.floor(hh) * dpr));
     deck.k = cv.width / PW;
@@ -933,66 +943,101 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
 
   /* ---------------------------------------------------------
-     인트로 — 예시 카드가 실제로 넘어가는 미리보기, 반짝이, 흐르는 띠
+     인트로 — 큰 픽셀 그래픽이 모양을 바꾸는 배경 + 예시 카드 부채꼴
+     카드는 미리 한 번씩만 그려 두고 넘길 때 붙이기만 해서 가볍게 돌아갑니다.
      --------------------------------------------------------- */
-  const intro = { raf: 0, sparkRaf: 0, idx: 0, t0: 0, done: false, data: null, list: [], on: false };
+  const intro = { on: false, data: null, list: [], idx: 0, cache: [], fanTimer: 0, pixRaf: 0, pixLast: 0, size: 0, cell: 0, cols: 0, rows: 0, start: 0 };
   const pad2 = (x) => String(x).padStart(2, '0');
 
-  function paintWith(cv, key, t, pos, total) {
-    if (!cv || !cv.width || !intro.data) return;
+  /* 픽셀 그래픽: 하트 → 두 하트 → × → 반짝 → 하트 … (# = 포인트, a/b = 두 사람 색, o = 겹침) */
+  const SHAPES = [
+    ['..##...##..', '.####.####.', '###########', '###########', '###########', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....'],
+    ['.aa.aa.bb.bb.', 'aaaaaaobbbbbb', 'aaaaaooobbbbb', 'aaaaaooobbbbb', '.aaaaoooobbb.', '..aaaooobbb..', '...aaobbbb...', '....aobbb....', '.....bbb.....', '......b......'],
+    ['##.......##', '###.....###', '.###...###.', '..###.###..', '...#####...', '....###....', '...#####...', '..###.###..', '.###...###.', '###.....###', '##.......##'],
+    ['.....#.....', '.....#.....', '....###....', '....###....', '..#######..', '###########', '..#######..', '....###....', '....###....', '.....#.....', '.....#.....'],
+  ];
+
+  function paintWith(cv, key, pos, total) {
     const ctx = cv.getContext('2d'); const saved = state.data; state.data = intro.data;
-    try { ctx.setTransform(cv.width / PW, 0, 0, cv.height / PH, 0, 0); paintPage(ctx, key, t, pos, total); } finally { state.data = saved; }
+    try { ctx.setTransform(cv.width / PW, 0, 0, cv.height / PH, 0, 0); paintPage(ctx, key, null, pos, total); } finally { state.data = saved; }
   }
-  function sizeFan() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    $$('.fan-card').forEach((cv) => { cv.width = Math.round(cv.offsetWidth * dpr); cv.height = Math.round(cv.offsetHeight * dpr); });
+  /* 카드 한 장을 카드 크기 그대로 한 번만 그려 둡니다 */
+  function cardImage(i) {
+    if (intro.cache[i]) return intro.cache[i];
+    const ref = $('.fan-card.c'); const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cv = document.createElement('canvas'); cv.width = Math.round(ref.offsetWidth * dpr); cv.height = Math.round(ref.offsetHeight * dpr);
+    paintWith(cv, intro.list[i].k, i, intro.list.length);
+    return (intro.cache[i] = cv);
   }
-  function paintFanSides() {
-    const N = intro.list.length; if (!N) return; const i = intro.idx;
-    const l = (i - 1 + N) % N; const r = (i + 1) % N;
-    paintWith($('.fan-card.l'), intro.list[l].k, null, l, N);
-    paintWith($('.fan-card.r'), intro.list[r].k, null, r, N);
+  function blit(el, i) {
+    const img = cardImage(i);
+    if (el.width !== img.width || el.height !== img.height) { el.width = img.width; el.height = img.height; }
+    el.getContext('2d').drawImage(img, 0, 0);
+  }
+  function showFan() {
+    const N = intro.list.length; if (!N || !$('.fan-card.c').offsetWidth) return; const i = intro.idx;
+    blit($('.fan-card.c'), i); blit($('.fan-card.l'), (i - 1 + N) % N); blit($('.fan-card.r'), (i + 1) % N);
     $('#fan-label').textContent = `${pad2(i + 1)} / ${pad2(N)} · ${intro.list[i].name}`;
   }
-  function paintFanStatic() {
-    if (!intro.list.length) return;
-    const t = intro.done || reduced ? null : Math.min(ANIM_END, (performance.now() - intro.t0) / 1000);
-    paintFanSides(); paintWith($('.fan-card.c'), intro.list[intro.idx].k, t, intro.idx, intro.list.length);
-  }
-  function fanLoop(now) {
-    const N = intro.list.length; const c = $('.fan-card.c'); const t = (now - intro.t0) / 1000;
-    if (t > ANIM_END + 1.3) {
-      intro.idx = (intro.idx + 1) % N; intro.t0 = now; intro.done = false;
-      c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip');
-      paintFanSides(); paintWith(c, intro.list[intro.idx].k, 0, intro.idx, N);
-    } else if (!intro.done) {
-      if (t >= ANIM_END) { intro.done = true; paintWith(c, intro.list[intro.idx].k, null, intro.idx, N); }
-      else paintWith(c, intro.list[intro.idx].k, t, intro.idx, N);
-    }
-    intro.raf = requestAnimationFrame(fanLoop);
+  function nextCard() {
+    if (!intro.on) return;
+    const N = intro.list.length; intro.idx = (intro.idx + 1) % N;
+    const c = $('.fan-card.c'); c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip');
+    showFan();
+    /* 다음 장은 쉬는 틈에 미리 그려 둡니다 */
+    const pre = () => cardImage((intro.idx + 2) % N);
+    if ('requestIdleCallback' in window) requestIdleCallback(pre); else setTimeout(pre, 300);
+    intro.fanTimer = setTimeout(nextCard, 2600);
   }
 
-  function sparkLoop() {
-    const cv = $('#sparks'); const ctx = cv.getContext('2d');
-    const dpr = Math.min(2, window.devicePixelRatio || 1); const W = cv.offsetWidth; const H = cv.offsetHeight;
-    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const heart = new Path2D(HEART_D);
-    const spawn = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : H + 12, v: 0.15 + Math.random() * 0.55, s: [2, 3, 3, 4][(Math.random() * 4) | 0], c: (Math.random() * 3) | 0, ph: Math.random() * 6.28, heart: Math.random() < 0.16 });
-    const ps = Array.from({ length: Math.round(Math.min(70, (W * H) / 14000)) }, () => spawn(true));
-    const step = (now) => {
-      ctx.clearRect(0, 0, W, H); const cols = [state.keyColor, state.pcColor, state.npcColor];
-      for (const p of ps) {
-        p.y -= p.v; p.x += Math.sin(now / 1400 + p.ph) * 0.18;
-        if (p.y < -12) Object.assign(p, spawn(false));
-        ctx.globalAlpha = 0.15 + 0.5 * (0.5 + 0.5 * Math.sin(now / 380 + p.ph * 3));
-        ctx.fillStyle = cols[p.c];
-        if (p.heart) { ctx.save(); ctx.translate(Math.round(p.x), Math.round(p.y)); ctx.scale(p.s * 0.9, p.s * 0.9); ctx.fill(heart); ctx.restore(); }
-        else ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+  /* 배경 픽셀: 큰 칸으로 나눈 화면에 모양을 찍고, 칸마다 시차를 두고 바뀌게 합니다 */
+  function sizePix() {
+    const cv = $('#pix'); const W = cv.offsetWidth; const H = cv.offsetHeight; if (!W || !H) return;
+    const fan = $('#fan').getBoundingClientRect(); const box = cv.getBoundingClientRect();
+    intro.cell = Math.max(18, Math.round(Math.min(fan.height * 1.45 / 11, W * 1.1 / 13, H * 0.92 / 11)));
+    intro.cols = Math.ceil(W / intro.cell) + 1; intro.rows = Math.ceil(H / intro.cell) + 1;
+    intro.cx = Math.round((fan.left - box.left + fan.width / 2) / intro.cell); intro.cy = Math.round((fan.top - box.top + fan.height / 2) / intro.cell);
+    cv.width = W; cv.height = H;
+  }
+  const shapeAt = (sh, gx, gy) => {
+    const rows = SHAPES[sh]; const hgt = rows.length; const wid = rows[0].length;
+    const x = gx - intro.cx + Math.floor(wid / 2); const y = gy - intro.cy + Math.floor(hgt / 2);
+    if (y < 0 || y >= hgt || x < 0 || x >= wid) return '.';
+    return rows[y][x];
+  };
+  function drawPix(now) {
+    const cv = $('#pix'); const ctx = cv.getContext('2d'); const { cell, cols, rows } = intro; if (!cell) return;
+    const HOLD = 2.2; const MORPH = 1.2; const per = HOLD + MORPH;
+    const T = Math.max(0, now - intro.start) / 1000; const k = Math.floor(T / per); const local = T - k * per;
+    const cur = k % SHAPES.length; const nxt = (k + 1) % SHAPES.length;
+    const col = { '#': state.keyColor, a: state.pcColor, b: state.npcColor, o: '#fff6fb' };
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const maxD = 9;
+    for (let gy = 0; gy < rows; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        const d = Math.hypot(gx - intro.cx, gy - intro.cy);
+        let ch = shapeAt(cur, gx, gy); let alpha = 1;
+        if (local > HOLD) {
+          const p = clamp01((local - HOLD - (d / maxD) * 0.55) / 0.45);
+          if (p >= 0.5) ch = shapeAt(nxt, gx, gy);
+          alpha = Math.abs(p - 0.5) * 2;
+        }
+        const g = 3;
+        if (ch !== '.') {
+          ctx.globalAlpha = 0.42 * alpha; ctx.fillStyle = col[ch];
+          ctx.fillRect(gx * cell + g, gy * cell + g, cell - g * 2, cell - g * 2);
+        } else if (((gx * 7 + gy * 13 + Math.floor(T * 1.5)) % 37) === 0 && d < 10) {
+          ctx.globalAlpha = 0.18; ctx.fillStyle = state.keyColor;
+          ctx.fillRect(gx * cell + g, gy * cell + g, cell - g * 2, cell - g * 2);
+        }
       }
-      ctx.globalAlpha = 1;
-      intro.sparkRaf = requestAnimationFrame(step);
-    };
-    intro.sparkRaf = requestAnimationFrame(step);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function pixLoop(now) {
+    if (!intro.on) return;
+    if (now - intro.pixLast > 1000 / 24) { intro.pixLast = now; drawPix(now); }
+    intro.pixRaf = requestAnimationFrame(pixLoop);
   }
 
   function buildIntro() {
@@ -1003,22 +1048,25 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const text = el.textContent; el.textContent = ''; el.setAttribute('aria-label', text);
       [...text].forEach((ch, i) => el.append(h('span', { class: 'ch', 'aria-hidden': 'true', style: `--i:${i}`, text: ch })));
     });
-    const band = (el, items) => { for (let k = 0; k < 2; k++) items.forEach((x) => el.append(h('span', { text: x }))); };
-    band($('#mq-a'), PAGE_DEFS.slice(1).map((p) => `${p.name} ✦`));
-    band($('#mq-b'), Array(6).fill(`PAIR RECAP ${YEAR} · PC × NPC · OOC → JSON → 9:16 ·`));
-    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (intro.on) { stopIntro(); startIntro(); } }, 160); });
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (intro.on) { intro.cache = []; stopIntro(); startIntro(); } }, 200); });
+  }
+  /* 색이나 글꼴이 바뀌면 그려 둔 카드를 버리고 다시 그립니다 */
+  function paintFanStatic() {
+    intro.cache = []; LAYERS.clear();
+    if (intro.on) { showFan(); if (reduced) drawPix(intro.start); }
   }
   function startIntro() {
     if (intro.on) return; intro.on = true;
     requestAnimationFrame(() => {
       if (!intro.on) return;
-      sizeFan(); intro.t0 = performance.now(); intro.done = false; paintFanStatic();
+      showFan(); sizePix(); intro.start = performance.now(); drawPix(intro.start);
       if (reduced) return;
-      intro.raf = requestAnimationFrame(fanLoop); sparkLoop();
+      intro.fanTimer = setTimeout(nextCard, 2600);
+      intro.pixRaf = requestAnimationFrame(pixLoop);
     });
   }
   function stopIntro() {
-    intro.on = false; cancelAnimationFrame(intro.raf); cancelAnimationFrame(intro.sparkRaf);
+    intro.on = false; clearTimeout(intro.fanTimer); cancelAnimationFrame(intro.pixRaf);
   }
 
   /* ---------------------------------------------------------

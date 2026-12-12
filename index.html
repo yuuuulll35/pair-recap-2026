@@ -20,8 +20,7 @@
   <main id="app">
     <!-- 1. 인트로 -->
     <section id="intro" class="screen active" aria-labelledby="intro-title">
-      <canvas id="sparks" aria-hidden="true"></canvas>
-      <div class="intro-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+      <canvas id="pix" aria-hidden="true"></canvas>
       <div class="intro-body">
         <div class="intro-copy">
           <p class="eyebrow"><span data-year>2026</span> PAIR RECAP</p>
@@ -46,8 +45,6 @@
           <p class="intro-note" id="resume-note" hidden>이전에 붙여 넣은 기록이 남아 있어요. 이어서 채울 수 있어요.</p>
         </div>
       </div>
-      <div class="marquee" aria-hidden="true"><div class="mq-track" id="mq-a"></div></div>
-      <div class="marquee alt" aria-hidden="true"><div class="mq-track" id="mq-b"></div></div>
     </section>
 
     <!-- 2. 만들기: OOC 프롬프트를 보내고 AI의 JSON 답변을 붙여 넣습니다 -->
