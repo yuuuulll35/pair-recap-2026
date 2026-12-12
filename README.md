@@ -1,6 +1,6 @@
-# pair-recap
+# 2026 Love Recap
 
-두 사람(PC × NPC)의 한 해를 결산하는 **연말 페어 리캡** 정적 사이트입니다.
+두 사람(PC × NPC)의 한 해를 결산하는 연말 리캡 정적 사이트 **2026 Love Recap**입니다.
 입력칸 없이, OOC 프롬프트로 받은 AI의 JSON 답변을 붙여 넣으면 리캡이 채워집니다.
 서버 없이 HTML · CSS · JavaScript만으로 동작합니다.
 
