@@ -559,8 +559,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const asc = Math.ceil(Math.max(...mt.map((m) => m.actualBoundingBoxAscent))); const dsc = Math.ceil(Math.max(0, ...mt.map((m) => m.actualBoundingBoxDescent)));
       const boxH = Math.ceil((asc + dsc + pad * 2) / g) * g; const lineGap = 16;
       const boxes = mt.map((m) => Math.min(Math.ceil(maxW / g) * g, Math.ceil((m.width + pad * 2) / g) * g));
-      /* 흰 글자가 읽히도록 강조색을 조금 어둡게 눌러 바탕으로 씁니다 */
-      const boxC = lum(KEY) > 0.18 ? mix(KEY, BG, Math.min(0.5, (lum(KEY) - 0.18) * 1.6 + 0.2)) : KEY;
+      const boxC = KEY;
       const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
       const defLs = why ? (font(400, 40), lines(why, maxW - 90, 4)) : [];
       const meta = `명사  ·  ${n.pc} × ${n.npc}  ·  ${YEAR}`;
