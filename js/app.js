@@ -559,7 +559,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const asc = Math.ceil(Math.max(...mt.map((m) => m.actualBoundingBoxAscent))); const dsc = Math.ceil(Math.max(0, ...mt.map((m) => m.actualBoundingBoxDescent)));
       const boxH = Math.ceil((asc + dsc + pad * 2) / g) * g; const lineGap = 16;
       const boxes = mt.map((m) => Math.min(Math.ceil(maxW / g) * g, Math.ceil((m.width + pad * 2) / g) * g));
-      const boxC = KEY;
+      /* 단어 바탕·번호 칸: 강조색을 25% 어둡게(민트 기준 #4fa180) */
+      const boxC = mix(KEY, '#000000', 0.25);
       const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
       const defLs = why ? (font(400, 40), lines(why, maxW - 90, 4)) : [];
       const meta = `명사  ·  ${n.pc} × ${n.npc}  ·  ${YEAR}`;
@@ -1098,6 +1099,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       state.data = applyJSON(blankData(), SAMPLE).d; renderProgress(); openDeck();
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
+    $('#btn-main').addEventListener('click', () => { cancelAnimationFrame(confettiRaf); $('#confetti').getContext('2d').clearRect(0, 0, 1e5, 1e5); show('intro'); });
     $('#paste').addEventListener('input', onPaste);
     /* 칸에 붙여 넣으면 버튼 없이 바로 반영합니다 */
     $('#paste').addEventListener('paste', () => setTimeout(() => { if (applyText($('#paste').value, true) === 0) onPaste(); }, 0));
