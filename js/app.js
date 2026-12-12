@@ -1011,7 +1011,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const text = el.textContent; el.textContent = ''; el.setAttribute('aria-label', text);
       [...text].forEach((ch, i) => el.append(h('span', { class: 'ch', 'aria-hidden': 'true', style: `--i:${i}`, text: ch })));
     });
-    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (intro.on) { stopIntro(); startIntro(); } }, 200); });
+    /* 크기가 바뀌면 처음부터 다시 돌리지 않고 그 자리에서 칸만 다시 맞춥니다 */
+    const fit = () => { if (intro.on) { sizePix(); drawPix(performance.now()); } };
+    if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); ro.observe($('#intro')); ro.observe($('#art')); }
+    else addEventListener('resize', fit);
   }
   function repaintIntro() { if (intro.on && reduced) drawPix(intro.start); }
   function startIntro() {
