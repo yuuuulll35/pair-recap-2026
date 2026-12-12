@@ -199,14 +199,14 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 
 .colors { display: grid; gap: 14px; }
 .color-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.color-row .lab { display: flex; align-items: center; gap: 8px; width: 92px; font-family: var(--px); font-weight: 700; font-size: 13px; color: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.color-row .lab { display: flex; align-items: center; gap: 8px; width: 120px; font-family: var(--px); font-weight: 700; font-size: 13px; color: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lab .dot { width: 10px; height: 10px; flex: none; background: var(--muted); }
 .lab .dot.a { background: var(--a); }
 .lab .dot.b { background: var(--b); }
 .lab .dot.k { background: var(--key); }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sw { width: 28px; height: 28px; border-radius: 4px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
-.sw.on { border-color: #fff; }
+.sw.on { outline: 2px solid #fff; outline-offset: 2px; transform: scale(.9); }
 .sw-pick { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 4px; border: 1px dashed var(--line2); border-radius: 4px; cursor: pointer; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .sw-pick.on { border-style: solid; border-color: #fff; color: #fff; }
 .sw-pick i { width: 22px; height: 22px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); background: conic-gradient(#ff3d9a, #ffb020, #c6ff3d, #3dffb5, #3dc8ff, #8b6bff, #ff3d9a); }

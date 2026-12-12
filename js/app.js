@@ -249,24 +249,9 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
      상태
      --------------------------------------------------------- */
   const blankState = () => ({ keyColor: DEFAULT_KEY, pcColor: PALETTE[0], npcColor: PALETTE[4], data: blankData() });
-  function normalize(raw) {
-    const s = blankState();
-    if (!raw || typeof raw !== 'object') return s;
-    const hex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
-    if (hex(raw.keyColor)) s.keyColor = raw.keyColor;
-    if (hex(raw.pcColor)) s.pcColor = raw.pcColor;
-    if (hex(raw.npcColor)) s.npcColor = raw.npcColor;
-    if (raw.data) s.data = applyJSON(blankData(), raw.data).d;
-    return s;
-  }
   let state = blankState();
-  let restored = false;
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (raw) { state = normalize(raw); restored = PARTS.some((p) => p.has(state.data)); }
-  } catch (e) { /* 저장소를 쓸 수 없는 환경이면 그냥 진행 */ }
-
-  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* noop */ } };
+  /* 새로 들어오면 항상 빈 상태에서 시작합니다. 예전 버전이 남긴 기록도 지웁니다. */
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('pair-recap:v1'); } catch (e) { /* noop */ }
   const names = () => ({ pc: val(state.data.pair.pc) || 'PC', npc: val(state.data.pair.npc) || 'NPC' });
   const whoName = (w) => { const n = names(); const s = val(w).toUpperCase(); if (s.startsWith('NPC')) return n.npc; if (s.startsWith('PC')) return n.pc; return val(w); };
 
@@ -305,7 +290,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     [['keyColor', ACCENTS], ['pcColor', PALETTE], ['npcColor', PALETTE]].forEach(([prop, pal]) => {
       const row = $(`#sw-${prop}`); row.textContent = '';
       const code = h('span', { text: '직접' });
-      const input = h('input', { type: 'color', 'aria-label': '직접 고르기', oninput: (e) => { state[prop] = e.target.value; sync(); save(); } });
+      const input = h('input', { type: 'color', 'aria-label': '직접 고르기', oninput: (e) => { state[prop] = e.target.value; sync(); } });
       const pick = h('label', { class: 'sw-pick' }, h('i'), code, input);
       const sync = () => {
         const cur = state[prop].toLowerCase(); let hit = false;
@@ -313,7 +298,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         pick.classList.toggle('on', !hit); pick.style.setProperty('--c', cur); code.textContent = hit ? '직접' : cur.toUpperCase();
         input.value = cur; applyColors(); repaintIntro();
       };
-      pal.forEach((c) => row.append(h('button', { type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`, onclick: () => { state[prop] = c; sync(); save(); } })));
+      pal.forEach((c) => row.append(h('button', { type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`, onclick: () => { state[prop] = c; sync(); } })));
       row.append(pick); sync();
     });
     renderProgress();
@@ -345,7 +330,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const got = new Set();
     objs.forEach((o) => { const r = applyJSON(state.data, o); state.data = r.d; r.got.forEach((k) => got.add(k)); });
     if (!got.size) { if (!quiet) toast('반영할 항목이 없어요'); return 0; }
-    save(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress();
+    $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress();
     const nx = nextStep();
     const tail = nx < 0 ? ' · 전부 채워졌어요. 리캡 보기를 눌러요' : ` · 다음: ${nx + 1}/${PROMPTS.length} ${PROMPTS[nx].t} 복사`;
     toast(`${got.size}개 항목을 채웠어요${tail}`);
@@ -966,9 +951,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
   function resetAll(e) {
     if (!twice('reset:' + (e && e.currentTarget ? e.currentTarget.id : ''), '한 번 더 누르면 붙여 넣은 기록이 모두 지워져요')) return;
-    state = blankState(); restored = false;
-    try { localStorage.removeItem(STORE_KEY); } catch (e) { /* noop */ }
-    applyColors(); buildMake(); $('#paste').value = ''; $('#resume-note').hidden = true; show('intro');
+    state = blankState();
+    applyColors(); buildMake(); $('#paste').value = ''; show('intro');
   }
 
   /* ---------------------------------------------------------
@@ -1093,12 +1077,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   function init() {
     $$('[data-year]').forEach((el) => { el.textContent = YEAR; });
     buildIntro(); applyColors(); buildMake(); bindDeck(); startIntro();
-    $('#resume-note').hidden = !restored;
 
     $('#btn-start').addEventListener('click', () => show('make'));
     $('#btn-sample').addEventListener('click', () => {
-      if (restored && !twice('sample', '한 번 더 누르면 기존 기록 대신 예시를 불러와요')) return;
-      state.data = applyJSON(blankData(), SAMPLE).d; restored = false; save(); renderProgress(); openDeck();
+      state.data = applyJSON(blankData(), SAMPLE).d; renderProgress(); openDeck();
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
     $('#paste').addEventListener('input', onPaste);
