@@ -550,10 +550,18 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     else if (key === 'word') {
       bg(KEY); topline(); head('ONE WORD', '올해를 한 단어로');
       const word = val(D.pair.word); const why = val(D.pair.wordWhy);
-      let s = 320; font(700, s); while (ctx.measureText(word).width > maxW && s > 100) { s -= 8; font(700, s); }
-      const f = ctx.measureText(word).width <= maxW ? { size: s, lines: [word] } : fit(word, maxW, 2, [110, 100, 90], 700);
-      font(700, f.size); const asc = Math.ceil(Math.max(...f.lines.map((l) => ctx.measureText(l).actualBoundingBoxAscent)));
-      const lh = Math.round(f.size * 1.08); const bar = Math.max(14, Math.round(f.size * 0.07));
+      /* 글자 뒤 바탕을 네모 블록으로 채웁니다: 블록 한 칸 = g, 글자와 블록 테두리 사이 = pad */
+      const g = 24; const pad = 36; const tw = maxW - pad * 2;
+      let s = 300; font(700, s); while (ctx.measureText(word).width > tw && s > 100) { s -= 8; font(700, s); }
+      const f = ctx.measureText(word).width <= tw ? { size: s, lines: [word] } : fit(word, tw, 2, [110, 100, 90], 700);
+      font(700, f.size);
+      const mt = f.lines.map((l) => ctx.measureText(l));
+      const asc = Math.ceil(Math.max(...mt.map((m) => m.actualBoundingBoxAscent))); const dsc = Math.ceil(Math.max(0, ...mt.map((m) => m.actualBoundingBoxDescent)));
+      const boxH = Math.ceil((asc + dsc + pad * 2) / g) * g; const lineGap = 16;
+      const boxes = mt.map((m) => Math.min(Math.ceil(maxW / g) * g, Math.ceil((m.width + pad * 2) / g) * g));
+      /* 흰 글자가 읽히도록 강조색을 조금 어둡게 눌러 바탕으로 씁니다 */
+      const boxC = lum(KEY) > 0.18 ? mix(KEY, BG, Math.min(0.5, (lum(KEY) - 0.18) * 1.6 + 0.2)) : KEY;
+      const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
       const defLs = why ? (font(400, 40), lines(why, maxW - 90, 4)) : [];
       const meta = `명사  ·  ${n.pc} × ${n.npc}  ·  ${YEAR}`;
       stack([
@@ -562,29 +570,35 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
           eyebrow(`WORD OF ${YEAR}`, M, y + 20, 'left', KEY, 22); eyebrow('NO.01', W - M, y + 20, 'right', DIM, 22);
           rule(M, y + 44, maxW, 0.2);
         }, 0, 0) },
-        /* 표제어: 글자가 밑줄 아래에서 하나씩 올라오고, 강조색 밑줄이 왼쪽부터 그어집니다 */
-        { hh: asc + (f.lines.length - 1) * lh + 28 + bar, gap: 64, draw: (y) => {
+        /* 표제어: 강조색 네모 블록이 왼쪽부터 깔리며 바탕을 채우고, 그 위로 글자가 하나씩 올라옵니다 */
+        { hh: f.lines.length * boxH + (f.lines.length - 1) * lineGap, gap: 56, draw: (y) => {
           f.lines.forEach((l, li) => {
-            font(700, f.size); const by = y + asc + li * lh; const chars = [...l];
-            ctx.save(); ctx.beginPath(); ctx.rect(0, by - f.size * 1.05, W, f.size * 1.25); ctx.clip();
-            let x = M;
-            chars.forEach((c, i) => {
-              const e = E(0.3 + (li * chars.length + i) * 0.09, 0.6); const w = ctx.measureText(c).width;
-              if (e > 0.002) { ctx.globalAlpha = Math.min(1, e * 2); txt(c, x, by + (1 - e) * f.size * 0.9, '#ffffff'); ctx.globalAlpha = 1; }
+            const bx = M; const by0 = y + li * (boxH + lineGap); const bw = boxes[li]; const cols = bw / g; const rows = boxH / g;
+            ctx.fillStyle = boxC;
+            /* 다 깔린 뒤에는 한 장으로 칠해 블록 사이 이음선이 보이지 않게 합니다 */
+            if (E(0.2 + li * 0.25 + 0.55 + 0.18, 0.22) >= 1) ctx.fillRect(bx, by0, bw, boxH);
+            else for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+              const e = E(0.2 + li * 0.25 + (c / cols) * 0.55 + hash(c, r + li * 9) * 0.18, 0.22);
+              if (e <= 0.002) continue;
+              const sz = e >= 1 ? g + 1 : Math.round(g * e); const o = (g - sz) / 2;
+              ctx.fillRect(bx + c * g + o, by0 + r * g + o, sz, sz);
+            }
+            font(700, f.size); const base = by0 + (boxH - asc - dsc) / 2 + asc; const chars = [...l];
+            ctx.save(); ctx.beginPath(); ctx.rect(bx, by0, bw, boxH); ctx.clip();
+            let x = bx + pad;
+            chars.forEach((ch, i) => {
+              const e = E(0.75 + li * 0.25 + i * 0.08, 0.5); const w = ctx.measureText(ch).width;
+              if (e > 0.002) txt(ch, x, base + (1 - e) * (boxH * 0.8), '#ffffff');
               x += w;
             });
             ctx.restore();
-            if (li === f.lines.length - 1) {
-              const ww = ctx.measureText(l).width; const ew = E(0.3 + chars.length * 0.09, 0.7);
-              ctx.fillStyle = KEY; ctx.fillRect(M, by + 28, Math.round((ww + 12) * ew), bar);
-            }
           });
         } },
         /* 품사·주인 줄 */
         { hh: 22, gap: 56, draw: (y) => layer(E(1.0), () => { font(400, 26, F_MONO); txt(ellipsize(meta, maxW), M, y + 21, MUTED); }, 0, 10) },
         /* 뜻풀이 */
         { hh: defLs.length ? 40 + (defLs.length - 1) * 62 : 0, gap: 56, draw: (y) => layer(E(1.2), () => {
-          ctx.fillStyle = KEY; ctx.fillRect(M, y - 6, 52, 52); font(700, 30, F_MONO); txt('1', M + 26, y + 31, onKey(KEY), 'center');
+          ctx.fillStyle = boxC; ctx.fillRect(M, y - 6, 52, 52); font(700, 30, F_MONO); txt('1', M + 26, y + 31, '#ffffff', 'center');
           font(400, 40); defLs.forEach((l, i) => txt(l, M + 90, y + 34 + i * 62, '#ffffff'));
         }, 0, 16) },
       ]);
