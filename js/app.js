@@ -321,7 +321,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       el.append(h('li', { class: [done ? 'done' : '', incoming ? 'incoming' : ''].join(' ').trim() }, h('i'), h('span', { text: p.label })));
     });
     const n = PARTS.filter((p) => p.has(d)).length;
-    $('#progress-count').textContent = `${n} / ${PARTS.length}`;
     $('#btn-view').disabled = n === 0;
     const pn = names(); $('#lab-pc').textContent = pn.pc; $('#lab-npc').textContent = pn.npc;
     markSteps();
