@@ -64,24 +64,25 @@
      OOC 프롬프트 — 한 번에 하나씩 보내고, 답변은 한꺼번에 붙여 넣어도 됩니다
      --------------------------------------------------------- */
   const CHAT_LIMIT = 1500;
+  /* 매 단계가 바로 JSON을 답하게 합니다. "준비됨" 같은 짧은 답은 플랫폼이 비정상 응답으로 막을 수 있어서
+     설정만 받는 단계를 따로 두지 않고, 같은 기준을 각 프롬프트 앞에 짧게 넣습니다. */
+  const RULES = `기존 롤플레잉 잠시 중단. AI가 출력. 올해 두 사람의 연말 페어 리캡용 데이터를 만든다. PC = 유저 쪽 인물, NPC = AI가 연기하는 인물.
+기준: 기존 설정, 성격, 말투, 관계성, 서사, 캐릭터 정보, 유저노트, 로어북, 지금까지 RP에서 쌓인 사건과 감정을 종합한다. 부족한 부분은 두 사람의 성격과 관계에 맞게 추정하고, 맥락에 없는 큰 사건은 지어내지 않는다. 필요하면 PC 대사도 만들어도 된다.
+출력: 설명 없이 아래 JSON 하나만 코드 블록으로. 키 이름은 그대로, 모르는 값은 "". 지정한 길이를 지켜 잘리지 않게 한다.`;
   const PROMPTS = [
-    { t: '설정', x: `[OOC 1/4 · 설정] 기존 롤플레잉 잠시 중단. AI가 출력. 올해 두 사람의 연말 페어 리캡을 만들 거야. PC = 유저 쪽 인물, NPC = AI가 연기하는 인물.
-기준: NPC/PC 기존 설정, 성격, 말투, 관계성, 서사, 캐릭터 정보, 유저노트, 로어북, 지금까지 RP에서 쌓인 사건과 감정을 종합한다. 기록이 부족한 부분은 두 사람의 성격과 관계에 맞게 자연스럽게 추정하고, 맥락에 없는 큰 사건은 지어내지 않는다. 필요하면 PC 대사도 만들어도 된다.
-출력: 이후 메시지마다 설명이나 서술 없이 요구하는 JSON 하나만 코드 블록으로 출력한다. 키 이름은 그대로 두고, 모르는 값은 ""로 둔다. 각 필드는 지정한 길이를 지켜 출력이 잘리지 않게 한다.
-아직 시작하지 말고 "준비됨"이라고만 답해.` },
-    { t: '올해 개요', x: `[OOC 2/4 · 올해 개요] 이어서 진행. 아래 JSON만 코드 블록으로 출력해.
+    { t: '올해 개요', x: `[OOC 1/3 · 올해 개요] ${RULES}
 pair: pc·npc는 실제 이름. word는 올해 두 사람을 담은 단어 하나(6자 이내), wordWhy는 그 이유 1문장.
 temp: 1~4분기 관계 온도. value는 0~100 정수, event는 그 분기를 대표하는 사건 한 줄(30자 이내). 온도는 애정의 크기가 아니라 두 사람 사이의 거리감과 분위기다.
 quotes: 올해 각자 상대에게 한 가장 기억에 남는 대사 한 줄(40자 이내)과 그 상황(when, 20자 이내).
 stats: 올해를 숫자로 본 재미있는 항목 4개. label은 항목 이름(12자 이내, 예: 먼저 사과한 횟수), value는 숫자만, unit은 단위(번·일·끼·% 등), note는 한 줄 코멘트(25자 이내). 기록을 근거로 그럴듯하게 추정한다.
 {"pair":{"pc":"","npc":"","word":"","wordWhy":""},"temp":[{"q":"1분기","value":0,"event":""},{"q":"2분기","value":0,"event":""},{"q":"3분기","value":0,"event":""},{"q":"4분기","value":0,"event":""}],"quotes":{"pc":{"line":"","when":""},"npc":{"line":"","when":""}},"stats":[{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""}]}` },
-    { t: '네 장면', x: `[OOC 3/4 · 네 장면] 이어서 진행. 아래 JSON만 코드 블록으로 출력해.
+    { t: '네 장면', x: `[OOC 2/3 · 네 장면] ${RULES}
 fight(가장 많이 싸운 주제): topic 한 줄(25자 이내), date 시기, pc·npc는 각자의 입장이나 대표 반응 1~2문장, winner는 "PC"·"NPC"·"무승부" 중 하나, count는 빈도(예: 거의 매주).
 soothe(가장 잘 달랜 순간): title 한 줄, date, before 달래기 전 상태 1문장, action 누가 어떻게 달랬는지 1~2문장, after 풀린 뒤 1문장.
 names(호칭 변천사): steps는 시간 순서대로 2~5개. name은 호칭, who는 "PC→NPC" 또는 "NPC→PC", when은 시기(15자 이내). moment는 호칭이 바뀐 결정적 순간 1~2문장, inner는 그때 말로는 못 한 속마음 1문장.
 impression(첫인상과 지금): pcFirst·pcNow는 PC가 본 NPC의 처음과 지금, npcFirst·npcNow는 NPC가 본 PC의 처음과 지금. 각각 1문장(35자 이내).
 {"fight":{"topic":"","date":"","pc":"","npc":"","winner":"","count":""},"soothe":{"title":"","date":"","before":"","action":"","after":""},"names":{"steps":[{"name":"","who":"","when":""}],"moment":"","inner":""},"impression":{"pcFirst":"","pcNow":"","npcFirst":"","npcNow":""}}` },
-    { t: '칭호와 처방', x: `[OOC 4/4 · 칭호와 처방] 이어서 진행. 앞의 내용을 근거로 정리해. 아래 JSON만 코드 블록으로 출력해.
+    { t: '칭호와 처방', x: `[OOC 3/3 · 칭호와 처방] ${RULES} 앞의 답변이 있으면 그 내용을 근거로 정리한다.
 title: name은 올해의 페어 칭호(20자 이내, "~한 페어" 형식), why는 그렇게 붙인 이유 1~2문장.
 rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유머 있게), dose는 복용법(20자 이내, 예: 하루 한 번, 365일), trailer는 ${YEAR + 1}년 두 사람의 예고편 한 줄(40자 이내).
 {"title":{"name":"","why":""},"rx":{"line":"","dose":"","trailer":""}}` },
@@ -275,7 +276,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         h('span', { class: 'pstep-no', text: `${i + 1}/${PROMPTS.length}` }),
         h('span', { class: 'pstep-t' }, h('b', { text: p.t }), h('small', { class: n > CHAT_LIMIT ? 'over' : '', text: `${n.toLocaleString()}자` })),
         h('button', { type: 'button', class: 'btn ghost small', text: '복사', onclick: async (e) => {
-          if (await copyText(p.x)) { copied.add(i); markSteps(); toast(i ? `${i + 1}/${PROMPTS.length} 복사했어요. 답변이 오면 복사해서 ‘클립보드에서 바로 넣기’` : '1/4 복사했어요. AI가 “준비됨”이라고 하면 2/4로 넘어가요'); }
+          if (await copyText(p.x)) { copied.add(i); markSteps(); toast(`${i + 1}/${PROMPTS.length} 복사했어요. 답변이 오면 복사해서 ‘클립보드에서 바로 넣기’`); }
           else toast('복사하지 못했어요. 다시 눌러 주세요');
         } })));
     });
@@ -338,8 +339,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
 
   /* 프롬프트 단계별로 받아야 할 항목 — 다 채워진 단계는 ✓, 다음 단계는 강조 */
-  const STEP_PARTS = [[], ['pair', 'temp', 'quotes', 'stats'], ['fight', 'soothe', 'names', 'impression'], ['title', 'rx']];
-  const stepDone = (i) => (i === 0 ? copied.has(0) || PARTS.some((p) => p.has(state.data)) : STEP_PARTS[i].every((k) => PARTS.find((p) => p.k === k).has(state.data)));
+  const STEP_PARTS = [['pair', 'temp', 'quotes', 'stats'], ['fight', 'soothe', 'names', 'impression'], ['title', 'rx']];
+  const stepDone = (i) => STEP_PARTS[i].every((k) => PARTS.find((p) => p.k === k).has(state.data));
   const nextStep = () => PROMPTS.findIndex((_, i) => !stepDone(i));
   const copied = new Set();
   function markSteps() {
