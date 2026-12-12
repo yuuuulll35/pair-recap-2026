@@ -3,77 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>두 사람의 연말 페어 리캡</title>
-  <meta name="description" content="PC와 NPC, 두 사람의 올해를 네 장면으로 돌아보는 연말 페어 리캡 메이커" />
-  <meta property="og:title" content="두 사람의 연말 페어 리캡" />
+  <title>2026 Love Recap</title>
+  <meta name="claude:search" content="롤플레잉 두 인물의 한 해를 결산하는 연애 결산 메이커 2026 Love Recap. OOC 프롬프트를 복사해 AI에게 보내고 JSON 답변을 붙여 넣으면 9:16 리캡 카드가 채워진다. 검정 바탕에 민트 강조색과 픽셀 글꼴, 스토리처럼 한 장씩 넘기는 연말 결산 카드." />
+  <meta name="description" content="PC와 NPC, 두 사람의 올해를 네 장면으로 돌아보는 연애 결산 메이커, 2026 Love Recap" />
+  <meta property="og:title" content="2026 Love Recap" />
   <meta property="og:description" content="가장 많이 싸운 주제부터 호칭이 바뀐 순간까지. 두 사람의 한 해 결산 보고서." />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#0b0716" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7ac3'/%3E%3Cstop offset='1' stop-color='%237ad7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0716'/%3E%3Ccircle cx='25' cy='32' r='14' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Ccircle cx='39' cy='32' r='14' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#08090c" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="grain" aria-hidden="true"></div>
 
   <main id="app">
-    <!-- 1. 인트로 -->
     <section id="intro" class="screen active" aria-labelledby="intro-title">
-      <div class="intro-year" aria-hidden="true"><span data-year>2026</span></div>
-      <div class="float-chips" aria-hidden="true">
-        <span class="chip c1">⚡ 가장 많이 싸운 주제</span>
-        <span class="chip c2">🫧 가장 잘 달랜 순간</span>
-        <span class="chip c3">🧣 가장 챙겨준 날</span>
-        <span class="chip c4">💌 호칭이 바뀐 순간</span>
-      </div>
+      <canvas id="pix" aria-hidden="true"></canvas>
       <div class="intro-body">
-        <p class="eyebrow"><span data-year>2026</span> PAIR RECAP</p>
-        <h1 id="intro-title" class="hero-title">
-          <span class="line"><span class="word">두 사람의</span></span>
-          <span class="line"><span class="word grad">연말 페어 리캡</span></span>
-        </h1>
-        <p class="hero-sub">싸우고, 달래고, 챙기고, 부르는 이름이 달라지기까지.<br />올해 두 사람의 로그를 네 장면으로 결산해요.</p>
-        <div class="intro-actions">
-          <button class="btn primary big" id="btn-start" type="button"><span>리캡 만들기</span></button>
-          <button class="btn ghost" id="btn-sample" type="button">예시로 먼저 보기</button>
+        <div class="intro-copy">
+          <h1 id="intro-title" class="hero-title">
+            <span class="t-year" data-year data-split>2026</span>
+            <span class="t-en" data-split>LOVE RECAP</span>
+            <span class="t-ko">두 사람의 연애 결산</span>
+          </h1>
         </div>
-        <p class="intro-note" id="resume-note" hidden>이전에 쓰던 기록이 남아 있어요. 이어서 작성돼요.</p>
+        <div class="art" id="art" aria-hidden="true">
+          <span class="chip c1">⚡ 가장 많이 싸운 주제</span>
+          <span class="chip c2">💌 호칭 변천사</span>
+          <span class="chip c3">🫧 가장 잘 달랜 순간</span>
+          <span class="chip c4">💬 올해의 대사</span>
+          <span class="chip c5">🌡️ 관계 온도</span>
+          <span class="chip c6">🏆 올해의 칭호</span>
+        </div>
+        <div class="intro-cta">
+          <div class="intro-actions">
+            <button class="btn primary big" id="btn-start" type="button"><span>리캡 만들기</span></button>
+            <button class="btn ghost" id="btn-sample" type="button">예시로 먼저 보기</button>
+          </div>
+          <p class="credit">@gimgane051407</p>
+        </div>
       </div>
     </section>
 
-    <!-- 2. 입력 -->
-    <section id="form" class="screen" aria-label="기록 입력">
-      <header class="form-head">
+    <section id="make" class="screen" aria-label="리캡 만들기">
+      <header class="make-head">
         <button class="icon-btn" id="btn-home" type="button" aria-label="처음으로">←</button>
-        <div class="steps" id="steps" role="tablist" aria-label="입력 단계"></div>
-        <span class="step-count" id="step-count">1 / 6</span>
+        <span class="make-title">리캡 만들기</span>
       </header>
-      <div class="form-stage" id="form-stage"></div>
+      <div class="make-body">
+        <section class="card">
+          <div class="win-bar"><b>01 · OOC 프롬프트</b></div>
+          <div class="card-body">
+            <p class="card-desc">롤플레잉 중인 채팅방에 하나씩 보내 주세요. 매번 AI가 JSON으로 답해요. 순서는 상관없지만 칭호와 처방은 마지막에 받으면 앞 내용을 근거로 써요.</p>
+            <ol class="psteps" id="prompt-steps"></ol>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="win-bar"><b>02 · 답변 붙여넣기</b></div>
+          <div class="card-body">
+            <p class="card-desc">AI 답변을 복사한 뒤 <b>클립보드에서 바로 넣기</b>를 누르면 끝이에요. 칸에 붙여 넣어도 붙이는 순간 바로 반영돼요. 앞뒤 설명이 섞여 있어도 JSON만 읽고, 다시 받은 답변은 그 항목만 덮어써요.</p>
+            <button class="btn primary clip" id="btn-clip" type="button"><span>클립보드에서 바로 넣기</span></button>
+            <textarea id="paste" class="paste" spellcheck="false" placeholder="또는 여기에 붙여 넣기"></textarea>
+            <button class="btn ghost" id="btn-apply" type="button" disabled><span>칸에 쓴 내용 반영</span></button>
+            <ul class="progress" id="progress" aria-label="채워진 항목"></ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="win-bar"><b>03 · 색</b></div>
+          <div class="card-body colors">
+            <p class="card-desc">팔레트에서 고르거나, 맨 끝의 ‘직접’을 눌러 아무 색이나 고르세요. 포인트 색은 리캡 전체의 강조색이에요.</p>
+            <div class="color-row"><span class="lab"><i class="dot k"></i><span>포인트</span></span><div class="swatches" id="sw-keyColor"></div></div>
+            <div class="color-row"><span class="lab"><i class="dot a"></i><span id="lab-pc">PC</span></span><div class="swatches" id="sw-pcColor"></div></div>
+            <div class="color-row"><span class="lab"><i class="dot b"></i><span id="lab-npc">NPC</span></span><div class="swatches" id="sw-npcColor"></div></div>
+          </div>
+        </section>
+      </div>
       <footer class="form-foot">
-        <button class="btn ghost" id="btn-prev" type="button">이전</button>
-        <button class="btn primary" id="btn-next" type="button"><span>다음</span></button>
+        <button class="btn ghost icon-only" id="btn-clear" type="button" aria-label="처음부터 다시(넣은 내용 모두 지우기)" title="처음부터 다시"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="btn primary" id="btn-view" type="button" disabled><span>리캡 보기</span></button>
       </footer>
     </section>
 
-    <!-- 3. 리캡: 화면 전체를 쓰는 페이지를 한 장씩 넘깁니다 -->
-    <section id="deck" class="screen" aria-label="페어 리캡">
+    <section id="deck" class="screen" aria-label="Love Recap">
       <header class="deck-top">
         <ol class="segs" id="segs" aria-label="리캡 진행 상황"></ol>
         <div class="deck-top-row">
           <p class="deck-count" aria-live="polite"><b id="deck-now">01</b><span id="deck-total">/ 08</span><span class="deck-name" id="deck-name"></span></p>
-          <button class="save-btn" id="btn-save" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            이 장 저장
-          </button>
+          <button class="icon-btn deck-home" id="btn-main" type="button" aria-label="메인으로" title="메인으로"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5M6.5 9.8V19h4v-5h3v5h4V9.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </header>
-      <div class="pages" id="pages"></div>
+      <div class="stage" id="stage"><canvas id="sheet" role="img" aria-label=""></canvas></div>
       <nav class="deck-nav" aria-label="페이지 이동">
         <button class="icon-btn" id="btn-page-prev" type="button" aria-label="이전 장">←</button>
         <button class="btn primary big" id="btn-page-next" type="button"><span>다음</span></button>
+        <button class="btn primary big" id="btn-edit" type="button" hidden>다시 만들기</button>
       </nav>
     </section>
   </main>
