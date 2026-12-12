@@ -9,7 +9,7 @@
   const STORE_KEY = 'pair-recap:v2';
   const YEAR = new Date().getFullYear();
   const PALETTE = ['#ff4fa8', '#ff8ad8', '#c48bff', '#8b9bff', '#7fd8ff', '#8cffc9', '#fff07a', '#ff7a7a'];
-  const ACCENTS = ['#ff3d9a', '#ff5b3d', '#ffb020', '#d4ff3d', '#3dffa8', '#3dc8ff', '#8b6bff', '#f2f2f2'];
+  const ACCENTS = ['#d4ff3d', '#3dffa8', '#3dc8ff', '#8b6bff', '#ffb020', '#ff5b3d', '#ff3d9a', '#f2f2f2'];
   const DEFAULT_KEY = ACCENTS[0];
 
   const blankData = () => ({
@@ -248,7 +248,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   /* ---------------------------------------------------------
      상태
      --------------------------------------------------------- */
-  const blankState = () => ({ keyColor: DEFAULT_KEY, pcColor: PALETTE[0], npcColor: PALETTE[4], data: blankData() });
+  const blankState = () => ({ keyColor: DEFAULT_KEY, pcColor: PALETTE[4], npcColor: PALETTE[2], data: blankData() });
   let state = blankState();
   /* 새로 들어오면 항상 빈 상태에서 시작합니다. 예전 버전이 남긴 기록도 지웁니다. */
   try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('pair-recap:v1'); } catch (e) { /* noop */ }
@@ -363,8 +363,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const F_SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
   const F_PX = '"Galmuri11", ' + F_SANS;
   const F_MONO = '"GalmuriMono11", "Galmuri11", ' + F_SANS;
-  const BG = '#0b0410';
-  const MUTED = 'rgba(255,220,240,.74)'; const DIM = 'rgba(255,180,220,.45)';
+  const BG = '#08090c';
+  const MUTED = 'rgba(236,240,230,.74)'; const DIM = 'rgba(214,222,206,.45)';
   const HEART_D = 'M1 0h2v1h1V0h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z';
   const ANIM_END = 3.2;
 
@@ -392,7 +392,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const mix = (h1, h2, r) => { const a = rgb(h1); const b = rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * r).toString(16).padStart(2, '0')).join(''); };
   const soft = (c) => mix(c, '#ffffff', 0.35);
   const lum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const onKey = (c) => (lum(c) > 0.3 ? '#1b0614' : '#ffffff');
+  const onKey = (c) => (lum(c) > 0.3 ? '#0e1204' : '#ffffff');
 
   function wrapLines(ctx, text, maxW) {
     const out = [];
@@ -457,7 +457,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     /* 두 겹 글자: 두 사람의 색이 살짝 어긋나 겹칩니다 */
     const duo = (s, x, y, size, align = 'left', gap = size / 40, e = 1) => {
       font(700, size); const g = gap * (1 + (1 - e) * 4);
-      txt(s, x - g, y - g, A, align); txt(s, x + g, y + g, B, align); txt(s, x, y, '#fff6fb', align);
+      txt(s, x - g, y - g, A, align); txt(s, x + g, y + g, B, align); txt(s, x, y, '#f6f7f2', align);
     };
     /* 지금 글꼴 기준으로 글자 몸통의 세로 가운데에 맞춘 네모 (y = 글자 기준선) */
     const dot = (x, y, c, s = 14) => { const m = ctx.measureText('가'); const mid = y - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; ctx.fillStyle = c; ctx.fillRect(x, Math.round(mid - s / 2), s, s); };
@@ -572,7 +572,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
               pop(e, cx, by - f.size * 0.4, () => {
                 font(700, f.size); const dd = Math.round(depth * Math.min(1, e * 1.4));
                 for (let d = dd; d >= 1; d--) txt(c, cx - ws[i] / 2 + d, by + d, d === dd ? KEY : deep, 'left');
-                txt(c, cx - ws[i] / 2, by, '#fff6fb', 'left');
+                txt(c, cx - ws[i] / 2, by, '#f6f7f2', 'left');
               }, 0.2);
             });
           });
@@ -1020,7 +1020,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const HOLD = 2.2; const MORPH = 1.2; const per = HOLD + MORPH;
     const T = Math.max(0, now - intro.start) / 1000; const k = Math.floor(T / per); const local = T - k * per;
     const cur = k % SHAPES.length; const nxt = (k + 1) % SHAPES.length;
-    const col = { '#': state.keyColor, a: state.pcColor, b: state.npcColor, o: '#fff6fb' };
+    const col = { '#': state.keyColor, a: state.pcColor, b: state.npcColor, o: '#f6f7f2' };
     const g = Math.max(2, Math.round(cell * 0.07));
     ctx.clearRect(0, 0, cv.width, cv.height);
     for (let gy = -1; gy < rows; gy++) {

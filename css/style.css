@@ -16,15 +16,15 @@
   src: url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/GalmuriMono11.woff2") format("woff2");
 }
 :root {
-  --a: #ff4fa8;
-  --b: #7fd8ff;
-  --key: #ff3d9a;
-  --key-soft: #ff8cc6;
-  --on-key: #1b0614;
-  --bg: #0b0410;
-  --ink: #fff6fb;
-  --muted: rgba(255, 228, 242, 0.7);
-  --dim: rgba(255, 210, 234, 0.42);
+  --a: #7fd8ff;
+  --b: #c48bff;
+  --key: #d4ff3d;
+  --key-soft: #e6ff94;
+  --on-key: #0e1204;
+  --bg: #08090c;
+  --ink: #f6f7f2;
+  --muted: rgba(236, 240, 230, 0.7);
+  --dim: rgba(220, 226, 214, 0.42);
   --line: rgba(255, 255, 255, 0.14);
   --line2: rgba(255, 255, 255, 0.26);
   --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -96,7 +96,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .art { position: relative; }
 .chip {
   position: absolute; z-index: 2; padding: 8px 15px; border-radius: 999px; white-space: nowrap;
-  font-family: var(--sans); font-size: 13px; font-weight: 700; color: #22072f; background: rgba(255, 255, 255, 0.94);
+  font-family: var(--sans); font-size: 13px; font-weight: 700; color: #111; background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.6);
   animation: chipIn 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both, bob 6s ease-in-out infinite;
 }
@@ -122,7 +122,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .eyebrow { font-family: var(--mono); font-size: 13px; letter-spacing: 0.2em; color: var(--key); animation: rise 0.5s 0.05s var(--ease) both; }
 .hero-title { display: flex; flex-direction: column; align-items: flex-start; margin: 10px 0 0; font-weight: 700; }
 .hero-title .t-year {
-  font-family: var(--px); font-size: clamp(120px, 15.5vw, 200px); line-height: 0.95; color: #fff6fb; margin-left: -0.04em;
+  font-family: var(--px); font-size: clamp(120px, 15.5vw, 200px); line-height: 0.95; color: #f6f7f2; margin-left: -0.04em;
   text-shadow: -0.025em -0.025em 0 var(--a), 0.025em 0.025em 0 var(--b);
   animation: glitch 4.8s 2.2s infinite;
 }
@@ -160,7 +160,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .step-count { font-family: var(--mono); font-size: 12px; color: var(--dim); flex: none; text-align: right; }
 .make-body { width: 100%; max-width: 720px; flex: 1; padding: 18px 0 130px; display: grid; gap: 14px; }
 
-.card { background: rgba(14, 5, 19, 0.82); border: 1px solid var(--line2); border-radius: 6px; }
+.card { background: rgba(10, 11, 14, 0.82); border: 1px solid var(--line2); border-radius: 6px; }
 .win-bar { display: flex; align-items: center; height: 40px; padding: 0 18px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--key-soft); letter-spacing: 0.06em; }
 .win-bar b { font-weight: 400; }
 .card-body { padding: clamp(18px, 4.5vw, 28px); }
@@ -185,7 +185,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
   display: block; width: 100%; min-height: 96px; border-radius: 4px; border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.35);
   padding: 12px 14px; font-family: var(--mono); font-size: 13px; line-height: 1.6; resize: vertical; caret-color: var(--key); transition: border-color 0.2s;
 }
-.paste::placeholder { color: rgba(255, 210, 234, 0.3); }
+.paste::placeholder { color: rgba(220, 226, 214, 0.3); }
 .paste:focus { outline: none; border-color: var(--key); }
 #btn-apply { width: 100%; margin-top: 10px; }
 
@@ -253,7 +253,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 /* ---------- 토스트 ---------- */
 #toast {
   position: fixed; left: 50%; bottom: calc(100px + var(--safe-b)); z-index: 60; translate: -50% 12px; opacity: 0; pointer-events: none;
-  padding: 11px 18px; border-radius: 4px; background: #17081d; border: 1px solid var(--line2); font-size: 14px; color: #fff;
+  padding: 11px 18px; border-radius: 4px; background: #14161a; border: 1px solid var(--line2); font-size: 14px; color: #fff;
   transition: opacity 0.25s, translate 0.3s var(--ease); max-width: calc(100vw - 32px); text-align: center;
 }
 #toast.show { opacity: 1; translate: -50% 0; }
