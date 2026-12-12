@@ -1,14 +1,8 @@
-/* 2026 Love Recap — 서버 없이 브라우저에서만 동작합니다.
-   OOC 프롬프트로 받은 AI의 JSON 답변을 붙여 넣으면 리캡 카드가 채워집니다. */
 (() => {
   'use strict';
 
-  /* ---------------------------------------------------------
-     기본 데이터
-     --------------------------------------------------------- */
   const STORE_KEY = 'pair-recap:v2';
   const YEAR = new Date().getFullYear();
-  /* 팔레트는 모두 같은 밝기·채도(OKLCH L 0.80, C 0.12)라 어떤 둘을 골라도 한쪽만 튀지 않습니다 */
   const PALETTE = ['#6fc8ff', '#c3aeff', '#98bcff', '#43d5dc', '#f59ecf', '#ff9e96', '#d6bd5c', '#e8e8e8'];
   const ACCENTS = ['#69d6aa', '#fea47c', '#e1b75c', '#a4cd79', '#6fc8ff', '#c3aeff', '#fd9cba', '#f2f2f2'];
   const DEFAULT_KEY = ACCENTS[0];
@@ -62,12 +56,7 @@
     rx: { line: '자존심은 식전에, 진심은 식후에. 순서를 바꾸지 말 것.', dose: '하루 한 번, 365일', trailer: '이번엔 서하가 먼저 사과하는 해가 온다.' },
   };
 
-  /* ---------------------------------------------------------
-     OOC 프롬프트 — 한 번에 하나씩 보내고, 답변은 한꺼번에 붙여 넣어도 됩니다
-     --------------------------------------------------------- */
   const CHAT_LIMIT = 1500;
-  /* 매 단계가 바로 JSON을 답하게 합니다. "준비됨" 같은 짧은 답은 플랫폼이 비정상 응답으로 막을 수 있어서
-     설정만 받는 단계를 따로 두지 않고, 같은 기준을 각 프롬프트 앞에 짧게 넣습니다. */
   const RULES = `기존 롤플레잉 잠시 중단. AI가 출력. 올해 두 사람의 연애 결산(Love Recap)용 데이터를 만든다. PC = 유저 쪽 인물, NPC = AI가 연기하는 인물.
 기준: 기존 설정, 성격, 말투, 관계성, 서사, 캐릭터 정보, 유저노트, 로어북, 지금까지 RP에서 쌓인 사건과 감정을 종합한다. 부족한 부분은 두 사람의 성격과 관계에 맞게 추정하고, 맥락에 없는 큰 사건은 지어내지 않는다. 필요하면 PC 대사도 만들어도 된다.
 출력: 설명 없이 아래 JSON 하나만 코드 블록으로. 키 이름은 그대로, 모르는 값은 "". 값 안에서 대사를 인용할 때는 큰따옴표 대신 ‘ ’를 쓴다. 지정한 길이를 지켜 잘리지 않게 한다.`;
@@ -90,7 +79,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 {"title":{"pc":"","pcWhy":"","npc":"","npcWhy":""},"rx":{"line":"","dose":"","trailer":""}}` },
   ];
 
-  /* 붙여 넣은 답변에서 어떤 부분이 채워졌는지 보여 줄 목록 */
   const PARTS = [
     { k: 'pair', label: '이름 · 올해의 단어', has: (d) => !!(d.pair.pc || d.pair.npc || d.pair.word) },
     { k: 'temp', label: '관계 온도', has: (d) => d.temp.some((x) => x.event || x.value !== '') },
@@ -104,9 +92,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     { k: 'rx', label: '한 줄 처방', has: (d) => !!d.rx.line },
   ];
 
-  /* ---------------------------------------------------------
-     유틸
-     --------------------------------------------------------- */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,7 +121,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {
       const ta = h('textarea', { style: 'position:fixed;opacity:0;top:0;left:0' }); ta.value = text;
       document.body.append(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch (_) { /* noop */ }
+      let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
       ta.remove(); return ok;
     }
   }
@@ -144,11 +129,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const str = (v) => (v == null ? '' : typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
   const val = (v) => str(v).trim();
 
-  /* ---------------------------------------------------------
-     JSON 추출 — 코드 블록, 본문 속 객체, 잘린 객체까지
-     --------------------------------------------------------- */
   function repairJSON(s) {
-    /* 잘린 답변: 마지막으로 끝난 값까지만 남기고 괄호를 닫습니다 */
     const stack = []; let inStr = false; let esc = false; const cuts = [];
     for (let i = 0; i < s.length; i++) {
       const ch = s[i];
@@ -161,12 +142,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     for (let k = cuts.length - 1; k >= 0; k--) {
       const [at, st] = cuts[k];
       const out = s.slice(0, at).replace(/,\s*$/, '') + st.slice().reverse().map((c) => (c === '{' ? '}' : ']')).join('');
-      try { JSON.parse(out); return out; } catch (e) { /* 한 칸 앞에서 다시 */ }
+      try { JSON.parse(out); return out; } catch (e) {}
     }
     return null;
   }
-  /* AI가 문자열 안에 큰따옴표를 그대로 넣는 경우("pc":""안 먹어."라며 …")를 고칩니다.
-     따옴표 뒤가 , } ] : 나 글 끝이면 문자열을 닫는 따옴표로, 아니면 글자 속 따옴표로 봅니다. */
   function fixQuotes(t) {
     let out = ''; let inStr = false;
     for (let i = 0; i < t.length; i++) {
@@ -189,9 +168,9 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       t = t.trim().replace(/,\s*([}\]])/g, '$1');
       const ok = (o) => o && typeof o === 'object' && !Array.isArray(o);
       for (const c of [t, fixQuotes(t)]) {
-        try { const o = JSON.parse(c); if (ok(o)) { found.push(o); return true; } } catch (e) { /* 다음 방법 */ }
+        try { const o = JSON.parse(c); if (ok(o)) { found.push(o); return true; } } catch (e) {}
         const r = repairJSON(c);
-        if (r && r !== c) { try { const o = JSON.parse(r); if (ok(o)) { found.push(o); return true; } } catch (e) { /* noop */ } }
+        if (r && r !== c) { try { const o = JSON.parse(r); if (ok(o)) { found.push(o); return true; } } catch (e) {} }
       }
       return false;
     };
@@ -213,7 +192,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     return found;
   }
 
-  /* 들어온 값만 덮어씁니다. 모양이 조금 달라도 받아 줍니다. */
   function applyJSON(cur, o) {
     const d = JSON.parse(JSON.stringify(cur)); const got = new Set();
     const setObj = (key, fields) => {
@@ -237,7 +215,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const conv = (arr, who) => (Array.isArray(arr) ? arr : []).filter((x) => x && (x.name || typeof x === 'string')).map((x) => (typeof x === 'string' ? { name: x, who, when: '' } : { name: str(x.name), who: who || str(x.who), when: str(x.when) }));
       if (Array.isArray(o.names.pcToNpc) || Array.isArray(o.names.npcToPc)) d.names.steps = [...conv(o.names.pcToNpc, 'PC→NPC'), ...conv(o.names.npcToPc, 'NPC→PC')].slice(0, 6);
       else if (Array.isArray(o.names.steps)) d.names.steps = conv(o.names.steps, '').slice(0, 6);
-      /* 부르는 사람이 자기 이름을 호칭으로 적은 칸은 뺍니다(예: NPC가 PC를 부른 호칭에 NPC 이름) */
       const pcN = val((o.pair && o.pair.pc) || d.pair.pc); const npcN = val((o.pair && o.pair.npc) || d.pair.npc);
       const own = (st) => { const nm = val(st.name).replace(/\s/g, ''); const u = val(st.who).toUpperCase().replace(/\s/g, ''); const self = u.startsWith('NPC') ? npcN : u.startsWith('PC') ? pcN : ''; return nm.length >= 2 && self && self.replace(/\s/g, '').includes(nm) && !(u.startsWith('NPC') ? pcN : npcN).replace(/\s/g, '').includes(nm); };
       d.names.steps = d.names.steps.filter((st) => !own(st));
@@ -252,13 +229,9 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     return { d, got };
   }
 
-  /* ---------------------------------------------------------
-     상태
-     --------------------------------------------------------- */
   const blankState = () => ({ keyColor: DEFAULT_KEY, pcColor: PALETTE[0], npcColor: PALETTE[1], data: blankData() });
   let state = blankState();
-  /* 새로 들어오면 항상 빈 상태에서 시작합니다. 예전 버전이 남긴 기록도 지웁니다. */
-  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('pair-recap:v1'); } catch (e) { /* noop */ }
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('pair-recap:v1'); } catch (e) {}
   const names = () => ({ pc: val(state.data.pair.pc) || 'PC', npc: val(state.data.pair.npc) || 'NPC' });
   const whoName = (w) => { const n = names(); const s = val(w).toUpperCase(); if (s.startsWith('NPC')) return n.npc; if (s.startsWith('PC')) return n.pc; return val(w); };
 
@@ -269,10 +242,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     st.setProperty('--on-key', onKey(state.keyColor));
   }
 
-  /* ---------------------------------------------------------
-     화면 전환
-     --------------------------------------------------------- */
-  /* 예시를 보는 동안에는 내 기록을 잠시 비켜 두었다가, 리캡 화면을 떠나면 그대로 되돌립니다 */
   let sampleBackup = null;
   function show(id) {
     if (id !== 'deck' && sampleBackup) { state.data = sampleBackup; sampleBackup = null; renderProgress(); }
@@ -282,9 +251,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     window.scrollTo(0, 0);
   }
 
-  /* ---------------------------------------------------------
-     만들기 화면 — 프롬프트 복사 · 답변 붙여넣기 · 색
-     --------------------------------------------------------- */
   function buildMake() {
     const list = $('#prompt-steps'); list.textContent = '';
     PROMPTS.forEach((p, i) => {
@@ -332,7 +298,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const got = new Set(); extractJSON(raw).forEach((o) => applyJSON(state.data, o).got.forEach((k) => got.add(k)));
     $('#btn-apply').disabled = !got.size; renderProgress(got);
   }
-  /* 글에서 JSON을 찾아 바로 반영합니다. 반영한 항목 수를 돌려줍니다. */
   function applyText(raw, quiet) {
     const objs = extractJSON(raw);
     if (!objs.length) { if (!quiet) toast('JSON을 찾지 못했어요. AI 답변의 코드 블록까지 함께 복사해 주세요'); return 0; }
@@ -354,7 +319,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     applyText(text);
   }
 
-  /* 프롬프트 단계별로 받아야 할 항목 — 다 채워진 단계는 ✓, 다음 단계는 강조 */
   const STEP_PARTS = [['pair', 'temp', 'quotes', 'stats'], ['fight', 'soothe', 'names', 'impression'], ['title', 'rx']];
   const stepDone = (i) => STEP_PARTS[i].every((k) => PARTS.find((p) => p.k === k).has(state.data));
   const nextStep = () => PROMPTS.findIndex((_, i) => !stepDone(i));
@@ -364,10 +328,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     $$('#prompt-steps .pstep').forEach((li, i) => { li.classList.toggle('done', stepDone(i)); li.classList.toggle('next', i === nx); });
   }
 
-  /* ---------------------------------------------------------
-     리캡 — 모든 장은 1080×1920 캔버스에 직접 그립니다.
-     화면이 작아도 같은 비율로 줄여 보여 줍니다.
-     --------------------------------------------------------- */
   const PW = 1080; const PH = 1920;
   const F_SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
   const F_PX = '"Galmuri11", ' + F_SANS;
@@ -377,7 +337,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const HEART_D = 'M1 0h2v1h1V0h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z';
   const ANIM_END = 3.2;
 
-  /* 데이터가 있는 장만 넣습니다 */
   const PAGE_DEFS = [
     { k: 'cover', name: '표지', has: () => true },
     { k: 'word', name: '올해를 한 단어로', has: (d) => !!val(d.pair.word) },
@@ -418,7 +377,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     });
     return out;
   }
-  /* 모서리를 두 계단으로 깎은 픽셀 사각형 */
   function prect(ctx, x, y, w, hh, s) {
     const p = [[2, 0], [-2, 0], [-2, 1], [-1, 1], [-1, 2], [0, 2], [0, -2], [-1, -2], [-1, -1], [-2, -1], [-2, 0], [2, 0], [2, -1], [1, -1], [1, -2], [0, -2], [0, 2], [1, 2], [1, 1], [2, 1]];
     ctx.beginPath();
@@ -440,7 +398,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     return cv;
   }
 
-  /* 단어를 픽셀 글꼴 원래 크기로 찍어 켜진 픽셀 좌표를 돌려줍니다(글꼴이 다 불러와진 뒤 결과만 저장) */
   const DOTS = new Map();
   function dotMap(str) {
     const ready = document.fonts && document.fonts.check('700 12px "Galmuri11"');
@@ -455,7 +412,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     return res;
   }
 
-  /* key: 장 종류, t: 장이 열린 뒤 흐른 시간(초, null이면 완성 상태), pos/total: 쪽 번호 */
   function paintPage(ctx, key, t, pos, total) {
     const D = state.data; const n = names();
     const A = state.pcColor; const B = state.npcColor;
@@ -470,7 +426,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const ellipsize = (line, mw) => { if (ctx.measureText(line).width <= mw) return line; let s = line; while (s.length > 1 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s.trimEnd() + '…'; };
     const lines = (s, mw, maxLines) => { const ls = wrapLines(ctx, s, mw); if (ls.length <= maxLines) return ls; const cut = ls.slice(0, maxLines); cut[maxLines - 1] = ellipsize(cut[maxLines - 1] + '…', mw); return cut; };
     const fit = (s, mw, maxLines, sizes, w, f = F_PX) => {
-      /* 마지막 줄에 한두 글자만 남지 않는 크기를 먼저 고릅니다 */
       const ok = (ls) => ls.length === 1 || ls[ls.length - 1].replace(/\s/g, '').length >= 3;
       for (const sz of sizes) { font(w, sz, f); const ls = wrapLines(ctx, s, mw); if (ls.length <= maxLines && ok(ls)) return { size: sz, lines: ls }; }
       for (const sz of sizes) { font(w, sz, f); const ls = wrapLines(ctx, s, mw); if (ls.length <= maxLines) return { size: sz, lines: ls }; }
@@ -478,21 +433,17 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     };
     const spaced = (px, fn) => { const ok = 'letterSpacing' in ctx; if (ok) ctx.letterSpacing = px + 'px'; fn(); if (ok) ctx.letterSpacing = '0px'; };
     const eyebrow = (s, x, y, align = 'left', color = KEY, size = 22) => { font(400, size, F_MONO); spaced(4, () => txt(s, x + (align === 'center' ? 2 : 0), y, color, align)); };
-    /* 두 겹 글자: 강조색과 그 어두운 색이 살짝 어긋나 겹칩니다 */
     const duo = (s, x, y, size, align = 'left', gap = size / 40, e = 1) => {
       font(700, size); const g = gap * (1 + (1 - e) * 4);
       txt(s, x - g, y - g, KEY, align); txt(s, x + g, y + g, mix(KEY, BG, 0.55), align); txt(s, x, y, '#f6f7f2', align);
     };
-    /* 지금 글꼴 기준으로 글자 몸통의 세로 가운데에 맞춘 네모 (y = 글자 기준선) */
     const dot = (x, y, c, s = 14) => { const m = ctx.measureText('가'); const mid = y - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; ctx.fillStyle = c; ctx.fillRect(x, Math.round(mid - s / 2), s, s); };
     const rule = (x, y, w, a = 0.14) => { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x, y, w, 2); };
     const para = (s, x, y, mw, size, color, maxLines, lh = size * 1.5, w = 400) => { font(w, size); const ls = lines(s, mw, maxLines); ls.forEach((l, i) => txt(l, x, y + i * lh, color)); return ls.length * lh; };
     const paraH = (s, mw, size, maxLines, lh = size * 1.5, w = 400) => { if (!val(s)) return 0; font(w, size); return lines(s, mw, maxLines).length * lh; };
-    /* 가운데 정렬 문단: 마지막 줄에 한두 글자만 남지 않게 폭을 조금씩 줄여 봅니다 */
     const centerLines = (s, size, maxLines) => { font(400, size); let best = lines(s, maxW, maxLines); for (let mw = maxW; mw > maxW * 0.7 && best.length > 1 && best[best.length - 1].replace(/\s/g, '').length < 4; mw -= 20) { const ls = wrapLines(ctx, s, mw); if (ls.length > maxLines) break; best = ls; } return best; };
     const centerPara = (s, size, lh, maxLines, delay) => { if (!val(s)) return { hh: 0, gap: 0, draw: () => {} }; const ls = centerLines(val(s), size, maxLines); return { hh: ls.length * lh, gap: 80, draw: (y) => layer(E(delay), () => { font(400, size); ls.forEach((l, i) => txt(l, W / 2, y + size + i * lh, MUTED, 'center')); }) }; };
 
-    /* 배경과 비네트는 한 번 그려 두고 이미지로 붙입니다(매 프레임 그라디언트를 다시 그리지 않게) */
     const bg = (c2) => ctx.drawImage(layerCache(`bg|${KEY}|${c2}`, (c) => {
       c.fillStyle = BG; c.fillRect(0, 0, W, H);
       const blobOn = (x, y, r, color, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(color, a)); g.addColorStop(0.5, rgba(color, a * 0.3)); g.addColorStop(1, rgba(color, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H); };
@@ -508,14 +459,12 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const topline = () => {
       eyebrow(`LOVE RECAP ${YEAR}`, M, 128, 'left', MUTED);
     };
-    /* 장 제목: 영문 눈썹 + 한글 제목 */
     const head = (en, ko) => layer(E(0.05), () => { eyebrow(en, M, 236); font(700, 64); txt(ko, M, 316, '#ffffff'); });
     const box = (x, y, w, hh, label, c, o = {}) => {
       prect(ctx, x, y, w, hh, 4); ctx.fillStyle = o.fill || 'rgba(255,255,255,.035)'; ctx.fill();
       ctx.save(); if (o.dashed) ctx.setLineDash([10, 8]); ctx.lineWidth = 2; ctx.strokeStyle = c; prect(ctx, x, y, w, hh, 4); ctx.stroke(); ctx.restore();
       if (label) eyebrow(label, x + 36, y + 50, 'left', c, 20);
     };
-    /* 블록을 먼저 재고 세로 가운데에 놓습니다. 넘치면 통째로 줄입니다. */
     const stack = (blocks, top = 380, bottom = H - 170) => {
       blocks = blocks.filter((b) => b.hh > 0);
       const tot = blocks.reduce((s, b, i) => s + b.hh + (i ? b.gap : 0), 0); const avail = bottom - top;
@@ -529,7 +478,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const c = who === 'pc' ? A : B; const nm = who === 'pc' ? n.pc : n.npc;
       font(700, 26); dot(x, y, c); txt(ellipsize(nm, mw - 26), x + 26, y, soft(c));
     };
-    /* 큰 제목 + DATE 줄 */
     const headline = (s, date, sizes, maxLines = 3) => {
       const f = fit(s, maxW, maxLines, sizes, 700); const lh = Math.round(f.size * 1.3);
       return { hh: f.lines.length * lh + (val(date) ? 64 : 0), gap: 0, draw: (y) => {
@@ -542,7 +490,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     ctx.clearRect(0, 0, W, H); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
 
-    /* ---------- 표지 ---------- */
     if (key === 'cover') {
       bg(B); topline();
       layer(E(0.1, 0.9), () => {
@@ -567,11 +514,9 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       }, 0, 10));
     }
 
-    /* ---------- 올해를 한 단어로: 전광판 도트로 켜지는 단어 ---------- */
     else if (key === 'word') {
       bg(KEY); topline(); head('ONE WORD', '올해를 한 단어로');
       const word = val(D.pair.word); const why = val(D.pair.wordWhy);
-      /* 픽셀 글꼴을 원래 크기(12px)로 찍어 한 픽셀 = 도트 하나로 옮깁니다. 5자 이상이면 두 줄로. */
       const chars = [...word]; const per = chars.length > 4 ? Math.ceil(chars.length / 2) : chars.length;
       const rowsTxt = []; for (let i = 0; i < chars.length; i += per) rowsTxt.push(chars.slice(i, i + per).join(''));
       const maps = rowsTxt.map(dotMap);
@@ -591,10 +536,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
           eyebrow(`WORD OF ${YEAR}`, M, y + 20, 'left', KEY, 22); eyebrow('NO.01', W - M, y + 20, 'right', DIM, 22);
           rule(M, y + 44, maxW, 0.2);
         }, 0, 0) },
-        /* 전광판: 꺼진 도트 판 위로 글자 도트가 왼쪽부터 흰빛으로 켜졌다가 강조색으로 가라앉고, 마지막에 빛줄기가 한 번 훑고 지나갑니다 */
         { hh: bh, gap: 62, draw: (y) => {
           const e0 = E(0.15, 0.5);
-          /* 켜진 판 뒤로 번지는 은은한 빛 */
           const gl = ctx.createRadialGradient(W / 2, y + bh / 2, 0, W / 2, y + bh / 2, bw * 0.7);
           gl.addColorStop(0, rgba(KEY, 0.16 * E(1.0, 1.0))); gl.addColorStop(1, rgba(KEY, 0));
           ctx.fillStyle = gl; ctx.fillRect(0, y - bw * 0.7 + bh / 2, W, bw * 1.4);
@@ -627,7 +570,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       ]);
     }
 
-    /* ---------- 관계 온도 ---------- */
     else if (key === 'temp') {
       bg(B); topline(); head('TEMPERATURE', '관계 온도');
       const pts = D.temp; const cx0 = M + 40; const cx1 = W - M - 40; const top = 500; const bot = 900;
@@ -649,7 +591,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         ctx.fillStyle = BG; ctx.fillRect(x - 17, y - 17, 34, 34); ctx.fillStyle = pc(i); ctx.fillRect(x - 11, y - 11, 22, 22);
         font(700, 44); txt(p.value === '' ? '–' : `${p.value}°`, x, y - 36, '#ffffff', 'center');
       }));
-      /* 줄마다 위아래 선 사이 정가운데에 놓습니다 */
       const ry = 1040; const rh = (H - 200 - ry) / pts.length;
       pts.forEach((p, i) => layer(E(1.5 + i * 0.12), () => {
         const y = ry + i * rh; rule(M, y, maxW, 0.12); if (i === pts.length - 1) rule(M, y + rh, maxW, 0.12);
@@ -661,7 +602,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       }));
     }
 
-    /* ---------- 올해의 대사 ---------- */
     else if (key === 'quotes') {
       bg(A); topline(); head('QUOTE OF THE YEAR', '올해의 대사');
       const blocks = [];
@@ -679,7 +619,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       stack(blocks);
     }
 
-    /* ---------- 숫자로 본 올해 ---------- */
     else if (key === 'stats') {
       bg(B); topline(); head('BY THE NUMBERS', '숫자로 본 올해');
       const items = D.stats.filter((x) => val(x.label)).slice(0, 4);
@@ -702,7 +641,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       });
     }
 
-    /* ---------- 가장 많이 싸운 주제 ---------- */
     else if (key === 'fight') {
       bg(A); topline(); head('SCENE · FIGHT', '가장 많이 싸운 주제');
       const F = D.fight; const cw = (maxW - 30) / 2;
@@ -726,7 +664,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       stack(blocks);
     }
 
-    /* ---------- 가장 잘 달랜 순간 ---------- */
     else if (key === 'soothe') {
       bg(B); topline(); head('SCENE · SOOTHE', '가장 잘 달랜 순간');
       const S = D.soothe; const blocks = [];
@@ -742,11 +679,9 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       stack(blocks);
     }
 
-    /* ---------- 호칭 변천사 ---------- */
     else if (key === 'names') {
       bg(KEY); topline(); head('SCENE · NAMES', '호칭 변천사');
       const N = D.names; const steps = N.steps.filter((x) => val(x.name)).slice(0, 6);
-      /* 부른 방향끼리 묶습니다: "유노 → 데인" 아래에 유노가 데인을 부른 이름들 */
       const dirOf = (w) => { const u = val(w).toUpperCase().replace(/\s/g, ''); return u.startsWith('NPC') ? 'npc' : u.startsWith('PC') ? 'pc' : ''; };
       const groups = []; steps.forEach((st) => { const d = dirOf(st.who) || 'pc'; let g = groups.find((x) => x.d === d); if (!g) groups.push(g = { d, list: [] }); g.list.push(st); });
       const sh = 112; const blocks = []; let k0 = 0;
@@ -772,7 +707,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       stack(blocks);
     }
 
-    /* ---------- 첫인상과 지금 ---------- */
     else if (key === 'impression') {
       bg(B); topline(); head('BEFORE / NOW', '첫인상과 지금');
       const I = D.impression; const cw = (maxW - 30) / 2; const blocks = [];
@@ -789,7 +723,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       stack(blocks);
     }
 
-    /* ---------- 올해의 칭호: 한 사람씩 받는 상 ---------- */
     else if (key === 'title') {
       bg(KEY); topline(); head('AWARDS OF THE YEAR', '올해의 칭호');
       const T = D.title; const blocks = [];
@@ -814,7 +747,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       stack(blocks);
     }
 
-    /* ---------- 한 줄 처방 · 예고편 ---------- */
     else {
       bg(B); topline(); head(`${YEAR + 1} PATCH NOTE`, '한 줄 처방');
       const R = D.rx; const f = fit(val(R.line), maxW - 80, 5, [58, 52, 48, 44, 40], 700); const lh = Math.round(f.size * 1.4);
@@ -842,7 +774,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     ctx.restore();
   }
 
-  /* 화면 낭독기용 각 장의 내용 */
   function pageText(key) {
     const D = state.data; const n = names();
     switch (key) {
@@ -860,7 +791,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     }
   }
 
-  /* ---------- 화면: 리캡을 한 장씩 ---------- */
   const deck = { idx: 0, raf: 0, k: 1, hinted: false, list: [] };
 
   function sizeStage() {
@@ -923,14 +853,12 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       if (!down) return; const dx = e.clientX - down.x; const dy = e.clientY - down.y; down = null;
       if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { goPage(deck.idx + (dx < 0 ? 1 : -1)); return; }
       if (Math.abs(dx) > 10 || Math.abs(dy) > 10) return;
-      /* 빈 곳을 탭하면 버튼을 숨겨 캡처하기 좋은 화면만 남깁니다 */
       const clean = el.classList.toggle('clean');
       if (clean && !deck.hinted) { deck.hinted = true; toast('버튼을 숨겼어요. 다시 탭하면 돌아와요'); }
     });
     el.addEventListener('pointercancel', () => { down = null; });
     $('#btn-page-prev').addEventListener('click', () => goPage(deck.idx - 1));
     $('#btn-page-next').addEventListener('click', () => goPage(deck.idx + 1));
-    /* 다시 만들기: 넣은 내용을 비우고 만들기 화면으로(내 기록이면 한 번 더 눌러 확인) */
     $('#btn-edit').addEventListener('click', () => {
       if (!sampleBackup && !twice('remake', '한 번 더 누르면 넣은 내용을 지우고 처음부터 만들어요')) return;
       sampleBackup = null; state.data = blankData(); copied.clear(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress(); show('make');
@@ -954,7 +882,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     await Promise.all([`400 40px ${F_PX}`, `700 40px ${F_PX}`, `400 40px ${F_MONO}`].map((f) => document.fonts.load(f, text).catch(() => null)));
   }
 
-  /* 확인창 대신 같은 버튼을 한 번 더 누르게 합니다(확인창이 막힌 환경 대비) */
   let armed = null; let armTimer;
   function twice(id, msg) {
     if (armed === id) { armed = null; clearTimeout(armTimer); return true; }
@@ -967,9 +894,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     applyColors(); buildMake(); $('#paste').value = ''; $('#btn-apply').disabled = true; show('intro');
   }
 
-  /* ---------------------------------------------------------
-     마지막 장 컨페티
-     --------------------------------------------------------- */
   let confettiRaf = 0;
   function confetti() {
     if (reduced) return;
@@ -998,12 +922,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     confettiRaf = requestAnimationFrame(step);
   }
 
-  /* ---------------------------------------------------------
-     인트로 — 큰 픽셀 그래픽이 모양을 바꾸는 배경
-     --------------------------------------------------------- */
   const intro = { on: false, raf: 0, last: 0, start: 0, cell: 0, cols: 0, rows: 0, cx: 0, cy: 0 };
 
-  /* 하트 → 두 하트 → × → 반짝 → 하트 … (# = 포인트, a/b = 두 사람 색, o = 겹침) */
   const SHAPES = [
     ['..##...##..', '.####.####.', '###########', '###########', '###########', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....'],
     ['.aa.aa.bb.bb.', 'aaaaaaobbbbbb', 'aaaaaooobbbbb', 'aaaaaooobbbbb', '.aaaaoooobbb.', '..aaaooobbb..', '...aaobbbb...', '....aobbb....', '.....bbb.....', '......b......'],
@@ -1016,7 +936,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const art = $('#art').getBoundingClientRect(); const box = cv.getBoundingClientRect();
     intro.cell = Math.max(16, Math.floor(Math.min(art.height / 11, art.width / 14)));
     intro.cols = Math.ceil(W / intro.cell) + 1; intro.rows = Math.ceil(H / intro.cell) + 1;
-    /* 모양의 가운데 칸이 그림 자리의 정가운데에 오도록 격자를 밀어 맞춥니다 */
     const ax = art.left - box.left + art.width / 2; const ay = art.top - box.top + art.height / 2;
     intro.cx = Math.floor(ax / intro.cell); intro.cy = Math.floor(ay / intro.cell);
     intro.ox = ax - intro.cx * intro.cell - intro.cell / 2; intro.oy = ay - intro.cy * intro.cell - intro.cell / 2;
@@ -1062,12 +981,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
 
   function buildIntro() {
-    /* 글자를 한 자씩 나눠 차례로 떨어지게 합니다 */
     $$('[data-split]').forEach((el) => {
       const text = el.textContent; el.textContent = ''; el.setAttribute('aria-label', text);
       [...text].forEach((ch, i) => el.append(h('span', { class: 'ch', 'aria-hidden': 'true', style: `--i:${i}`, text: ch })));
     });
-    /* 크기가 바뀌면 처음부터 다시 돌리지 않고 그 자리에서 칸만 다시 맞춥니다 */
     const fit = () => { if (intro.on) { sizePix(); drawPix(performance.now()); } };
     if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); ro.observe($('#intro')); ro.observe($('#art')); }
     else addEventListener('resize', fit);
@@ -1083,9 +1000,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
   function stopIntro() { intro.on = false; cancelAnimationFrame(intro.raf); }
 
-  /* ---------------------------------------------------------
-     시작
-     --------------------------------------------------------- */
   function init() {
     $$('[data-year]').forEach((el) => { el.textContent = YEAR; });
     buildIntro(); applyColors(); buildMake(); bindDeck(); startIntro();
@@ -1098,9 +1012,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     $('#btn-home').addEventListener('click', () => show('intro'));
     $('#btn-main').addEventListener('click', () => { cancelAnimationFrame(confettiRaf); $('#confetti').getContext('2d').clearRect(0, 0, 1e5, 1e5); show('intro'); });
     $('#paste').addEventListener('input', onPaste);
-    /* 칸에 붙여 넣으면 버튼 없이 바로 반영합니다 */
     $('#paste').addEventListener('paste', () => setTimeout(() => { if (applyText($('#paste').value, true) === 0) onPaste(); }, 0));
-    /* 만들기 화면 어디서든 붙여 넣기(Ctrl+V)를 하면 바로 반영합니다 */
     document.addEventListener('paste', (e) => {
       if (!$('#make').classList.contains('active') || e.target.closest('input, textarea')) return;
       const text = (e.clipboardData || window.clipboardData).getData('text/plain');
