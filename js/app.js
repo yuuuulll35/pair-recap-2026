@@ -288,7 +288,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         const cur = state[prop].toLowerCase(); let hit = false;
         $$('.sw', row).forEach((b) => { const on = b.dataset.c.toLowerCase() === cur; b.classList.toggle('on', on); hit = hit || on; });
         pick.classList.toggle('on', !hit); pick.style.setProperty('--c', cur); code.textContent = hit ? '직접' : cur.toUpperCase();
-        input.value = cur; applyColors(); paintFanStatic();
+        input.value = cur; applyColors(); repaintIntro();
       };
       pal.forEach((c) => row.append(h('button', { type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`, onclick: () => { state[prop] = c; sync(); save(); } })));
       row.append(pick); sync();
@@ -943,13 +943,11 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
 
   /* ---------------------------------------------------------
-     인트로 — 큰 픽셀 그래픽이 모양을 바꾸는 배경 + 예시 카드 부채꼴
-     카드는 미리 한 번씩만 그려 두고 넘길 때 붙이기만 해서 가볍게 돌아갑니다.
+     인트로 — 큰 픽셀 그래픽이 모양을 바꾸는 배경
      --------------------------------------------------------- */
-  const intro = { on: false, data: null, list: [], idx: 0, cache: [], fanTimer: 0, pixRaf: 0, pixLast: 0, size: 0, cell: 0, cols: 0, rows: 0, start: 0 };
-  const pad2 = (x) => String(x).padStart(2, '0');
+  const intro = { on: false, raf: 0, last: 0, start: 0, cell: 0, cols: 0, rows: 0, cx: 0, cy: 0 };
 
-  /* 픽셀 그래픽: 하트 → 두 하트 → × → 반짝 → 하트 … (# = 포인트, a/b = 두 사람 색, o = 겹침) */
+  /* 하트 → 두 하트 → × → 반짝 → 하트 … (# = 포인트, a/b = 두 사람 색, o = 겹침) */
   const SHAPES = [
     ['..##...##..', '.####.####.', '###########', '###########', '###########', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....'],
     ['.aa.aa.bb.bb.', 'aaaaaaobbbbbb', 'aaaaaooobbbbb', 'aaaaaooobbbbb', '.aaaaoooobbb.', '..aaaooobbb..', '...aaobbbb...', '....aobbb....', '.....bbb.....', '......b......'],
@@ -957,53 +955,21 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     ['.....#.....', '.....#.....', '....###....', '....###....', '..#######..', '###########', '..#######..', '....###....', '....###....', '.....#.....', '.....#.....'],
   ];
 
-  function paintWith(cv, key, pos, total) {
-    const ctx = cv.getContext('2d'); const saved = state.data; state.data = intro.data;
-    try { ctx.setTransform(cv.width / PW, 0, 0, cv.height / PH, 0, 0); paintPage(ctx, key, null, pos, total); } finally { state.data = saved; }
-  }
-  /* 카드 한 장을 카드 크기 그대로 한 번만 그려 둡니다 */
-  function cardImage(i) {
-    if (intro.cache[i]) return intro.cache[i];
-    const ref = $('.fan-card.c'); const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const cv = document.createElement('canvas'); cv.width = Math.round(ref.offsetWidth * dpr); cv.height = Math.round(ref.offsetHeight * dpr);
-    paintWith(cv, intro.list[i].k, i, intro.list.length);
-    return (intro.cache[i] = cv);
-  }
-  function blit(el, i) {
-    const img = cardImage(i);
-    if (el.width !== img.width || el.height !== img.height) { el.width = img.width; el.height = img.height; }
-    el.getContext('2d').drawImage(img, 0, 0);
-  }
-  function showFan() {
-    const N = intro.list.length; if (!N || !$('.fan-card.c').offsetWidth) return; const i = intro.idx;
-    blit($('.fan-card.c'), i); blit($('.fan-card.l'), (i - 1 + N) % N); blit($('.fan-card.r'), (i + 1) % N);
-    $('#fan-label').textContent = `${pad2(i + 1)} / ${pad2(N)} · ${intro.list[i].name}`;
-  }
-  function nextCard() {
-    if (!intro.on) return;
-    const N = intro.list.length; intro.idx = (intro.idx + 1) % N;
-    const c = $('.fan-card.c'); c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip');
-    showFan();
-    /* 다음 장은 쉬는 틈에 미리 그려 둡니다 */
-    const pre = () => cardImage((intro.idx + 2) % N);
-    if ('requestIdleCallback' in window) requestIdleCallback(pre); else setTimeout(pre, 300);
-    intro.fanTimer = setTimeout(nextCard, 2600);
-  }
-
-  /* 배경 픽셀: 큰 칸으로 나눈 화면에 모양을 찍고, 칸마다 시차를 두고 바뀌게 합니다 */
   function sizePix() {
     const cv = $('#pix'); const W = cv.offsetWidth; const H = cv.offsetHeight; if (!W || !H) return;
-    const fan = $('#fan').getBoundingClientRect(); const box = cv.getBoundingClientRect();
-    intro.cell = Math.max(18, Math.round(Math.min(fan.height * 1.45 / 11, W * 1.1 / 13, H * 0.92 / 11)));
+    const art = $('#art').getBoundingClientRect(); const box = cv.getBoundingClientRect();
+    intro.cell = Math.max(16, Math.floor(Math.min(art.height / 11, art.width / 14)));
     intro.cols = Math.ceil(W / intro.cell) + 1; intro.rows = Math.ceil(H / intro.cell) + 1;
-    intro.cx = Math.round((fan.left - box.left + fan.width / 2) / intro.cell); intro.cy = Math.round((fan.top - box.top + fan.height / 2) / intro.cell);
+    /* 모양의 가운데 칸이 그림 자리의 정가운데에 오도록 격자를 밀어 맞춥니다 */
+    const ax = art.left - box.left + art.width / 2; const ay = art.top - box.top + art.height / 2;
+    intro.cx = Math.floor(ax / intro.cell); intro.cy = Math.floor(ay / intro.cell);
+    intro.ox = ax - intro.cx * intro.cell - intro.cell / 2; intro.oy = ay - intro.cy * intro.cell - intro.cell / 2;
     cv.width = W; cv.height = H;
   }
   const shapeAt = (sh, gx, gy) => {
     const rows = SHAPES[sh]; const hgt = rows.length; const wid = rows[0].length;
     const x = gx - intro.cx + Math.floor(wid / 2); const y = gy - intro.cy + Math.floor(hgt / 2);
-    if (y < 0 || y >= hgt || x < 0 || x >= wid) return '.';
-    return rows[y][x];
+    return y < 0 || y >= hgt || x < 0 || x >= wid ? '.' : rows[y][x];
   };
   function drawPix(now) {
     const cv = $('#pix'); const ctx = cv.getContext('2d'); const { cell, cols, rows } = intro; if (!cell) return;
@@ -1011,24 +977,23 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const T = Math.max(0, now - intro.start) / 1000; const k = Math.floor(T / per); const local = T - k * per;
     const cur = k % SHAPES.length; const nxt = (k + 1) % SHAPES.length;
     const col = { '#': state.keyColor, a: state.pcColor, b: state.npcColor, o: '#fff6fb' };
+    const g = Math.max(2, Math.round(cell * 0.07));
     ctx.clearRect(0, 0, cv.width, cv.height);
-    const maxD = 9;
-    for (let gy = 0; gy < rows; gy++) {
-      for (let gx = 0; gx < cols; gx++) {
+    for (let gy = -1; gy < rows; gy++) {
+      for (let gx = -1; gx < cols; gx++) {
         const d = Math.hypot(gx - intro.cx, gy - intro.cy);
         let ch = shapeAt(cur, gx, gy); let alpha = 1;
         if (local > HOLD) {
-          const p = clamp01((local - HOLD - (d / maxD) * 0.55) / 0.45);
+          const p = clamp01((local - HOLD - (d / 9) * 0.55) / 0.45);
           if (p >= 0.5) ch = shapeAt(nxt, gx, gy);
           alpha = Math.abs(p - 0.5) * 2;
         }
-        const g = 3;
         if (ch !== '.') {
-          ctx.globalAlpha = 0.42 * alpha; ctx.fillStyle = col[ch];
-          ctx.fillRect(gx * cell + g, gy * cell + g, cell - g * 2, cell - g * 2);
-        } else if (((gx * 7 + gy * 13 + Math.floor(T * 1.5)) % 37) === 0 && d < 10) {
-          ctx.globalAlpha = 0.18; ctx.fillStyle = state.keyColor;
-          ctx.fillRect(gx * cell + g, gy * cell + g, cell - g * 2, cell - g * 2);
+          ctx.globalAlpha = 0.92 * alpha; ctx.fillStyle = col[ch];
+          ctx.fillRect(gx * cell + intro.ox + g, gy * cell + intro.oy + g, cell - g * 2, cell - g * 2);
+        } else if (d < 9 && ((gx * 7 + gy * 13 + Math.floor(T * 1.5)) % 31) === 0) {
+          ctx.globalAlpha = 0.22; ctx.fillStyle = state.keyColor;
+          ctx.fillRect(gx * cell + intro.ox + g, gy * cell + intro.oy + g, cell - g * 2, cell - g * 2);
         }
       }
     }
@@ -1036,38 +1001,28 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
   function pixLoop(now) {
     if (!intro.on) return;
-    if (now - intro.pixLast > 1000 / 24) { intro.pixLast = now; drawPix(now); }
-    intro.pixRaf = requestAnimationFrame(pixLoop);
+    if (now - intro.last > 1000 / 24) { intro.last = now; drawPix(now); }
+    intro.raf = requestAnimationFrame(pixLoop);
   }
 
   function buildIntro() {
-    intro.data = applyJSON(blankData(), SAMPLE).d;
-    intro.list = PAGE_DEFS.filter((p) => p.has(intro.data));
     /* 글자를 한 자씩 나눠 차례로 떨어지게 합니다 */
     $$('[data-split]').forEach((el) => {
       const text = el.textContent; el.textContent = ''; el.setAttribute('aria-label', text);
       [...text].forEach((ch, i) => el.append(h('span', { class: 'ch', 'aria-hidden': 'true', style: `--i:${i}`, text: ch })));
     });
-    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (intro.on) { intro.cache = []; stopIntro(); startIntro(); } }, 200); });
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (intro.on) { stopIntro(); startIntro(); } }, 200); });
   }
-  /* 색이나 글꼴이 바뀌면 그려 둔 카드를 버리고 다시 그립니다 */
-  function paintFanStatic() {
-    intro.cache = []; LAYERS.clear();
-    if (intro.on) { showFan(); if (reduced) drawPix(intro.start); }
-  }
+  function repaintIntro() { if (intro.on && reduced) drawPix(intro.start); }
   function startIntro() {
     if (intro.on) return; intro.on = true;
     requestAnimationFrame(() => {
       if (!intro.on) return;
-      showFan(); sizePix(); intro.start = performance.now(); drawPix(intro.start);
-      if (reduced) return;
-      intro.fanTimer = setTimeout(nextCard, 2600);
-      intro.pixRaf = requestAnimationFrame(pixLoop);
+      sizePix(); intro.start = performance.now(); drawPix(intro.start);
+      if (!reduced) intro.raf = requestAnimationFrame(pixLoop);
     });
   }
-  function stopIntro() {
-    intro.on = false; clearTimeout(intro.fanTimer); cancelAnimationFrame(intro.pixRaf);
-  }
+  function stopIntro() { intro.on = false; cancelAnimationFrame(intro.raf); }
 
   /* ---------------------------------------------------------
      시작
@@ -1075,7 +1030,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   function init() {
     $$('[data-year]').forEach((el) => { el.textContent = YEAR; });
     buildIntro(); applyColors(); buildMake(); bindDeck(); startIntro();
-    loadFonts().then(() => { if (intro.on) paintFanStatic(); });
     $('#resume-note').hidden = !restored;
 
     $('#btn-start').addEventListener('click', () => show('make'));

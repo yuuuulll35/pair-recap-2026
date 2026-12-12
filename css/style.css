@@ -89,11 +89,13 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 #intro { position: relative; overflow: hidden; flex-direction: column; align-items: center; justify-content: center; padding: calc(36px + var(--safe-t)) 0 40px; }
 
 #pix { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.intro-body { position: relative; z-index: 1; width: 100%; max-width: 1120px; padding: 0 24px; display: grid; grid-template-areas: "copy" "fan" "cta"; align-items: center; }
+.intro-body { position: relative; z-index: 1; width: 100%; max-width: 1120px; padding: 0 24px; display: grid; grid-template-areas: "copy" "art" "cta"; align-items: center; }
 .intro-copy { grid-area: copy; }
+.art { grid-area: art; height: 300px; margin: 14px 0 6px; }
+@media (min-width: 900px) { .art { height: min(560px, 70vh); margin: 0; } }
 .intro-cta { grid-area: cta; }
 @media (min-width: 900px) {
-  .intro-body { grid-template-columns: 1.05fr 0.95fr; grid-template-areas: "copy fan" "cta fan"; column-gap: 48px; }
+  .intro-body { grid-template-columns: 1.05fr 0.95fr; grid-template-areas: "copy art" "cta art"; column-gap: 48px; }
   .intro-copy { align-self: end; }
   .intro-cta { align-self: start; }
 }
@@ -118,20 +120,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
   94% { text-shadow: -0.015em 0.04em 0 var(--a), 0.02em -0.05em 0 var(--b); }
 }
 
-.fan { grid-area: fan; position: relative; height: 330px; display: grid; place-items: center; perspective: 900px; margin: 18px 0 8px; animation: rise 0.8s 0.5s var(--ease) both; }
-.fan-card { position: absolute; width: 150px; aspect-ratio: 9 / 16; border-radius: 8px; background: var(--bg); will-change: transform; box-shadow: 0 0 0 1px var(--line2), 0 26px 60px -22px color-mix(in srgb, var(--key) 70%, transparent); }
-.fan-card.l { animation: bobL 5.2s ease-in-out infinite; opacity: 0.72; }
-.fan-card.r { animation: bobR 5.8s ease-in-out infinite; opacity: 0.72; }
-.fan-card.c { z-index: 2; animation: bobC 4.4s ease-in-out infinite; }
-.fan-card.c.flip { animation: flipIn 0.75s cubic-bezier(0.3, 1.4, 0.5, 1) both, bobC 4.4s 0.75s ease-in-out infinite; }
-@keyframes bobC { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-@keyframes bobL { 0%, 100% { transform: translateX(-58%) rotate(-12deg) scale(0.84); } 50% { transform: translateX(-62%) translateY(10px) rotate(-14deg) scale(0.84); } }
-@keyframes bobR { 0%, 100% { transform: translateX(58%) rotate(12deg) scale(0.84); } 50% { transform: translateX(62%) translateY(10px) rotate(14deg) scale(0.84); } }
-@keyframes flipIn { from { transform: rotateY(-100deg) scale(0.85); } to { transform: none; } }
-.fan-label { position: absolute; bottom: -2px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; color: var(--key-soft); white-space: nowrap; }
 @media (min-width: 900px) {
-  .fan { height: min(600px, 74vh); margin: 0; }
-  .fan-card { width: min(270px, 22vw, 38vh); }
 }
 
 .hero-sub { margin-top: 18px; padding-top: 20px; border-top: 1px solid var(--line); width: 100%; color: var(--muted); font-size: clamp(14px, 3.7vw, 16px); animation: rise 0.6s 1.2s var(--ease) both; }
@@ -143,8 +132,6 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 
 @media (prefers-reduced-motion: reduce) {
   #intro *, #intro *::after { animation: none !important; }
-  .fan-card.l { transform: translateX(-58%) rotate(-12deg) scale(0.84); }
-  .fan-card.r { transform: translateX(58%) rotate(12deg) scale(0.84); }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -257,6 +244,4 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 }
 @media (max-width: 899px) {
   #intro { padding-top: calc(36px + var(--safe-t)); justify-content: flex-start; }
-  .fan { height: 300px; }
-  .fan-card { width: 138px; }
 }
