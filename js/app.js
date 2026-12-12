@@ -81,9 +81,9 @@ stats: 올해를 숫자로 본 재미있는 항목 4개. label은 항목 이름(
     { t: '네 장면', x: `[OOC 2/3 · 네 장면] ${RULES}
 fight(가장 많이 싸운 주제): topic 한 줄(25자 이내), date 시기, pc·npc는 각자의 입장이나 대표 반응 1~2문장, winner는 "PC"·"NPC"·"무승부" 중 하나, count는 빈도(예: 거의 매주).
 soothe(가장 잘 달랜 순간): title 한 줄, date, before 달래기 전 상태 1문장, action 누가 어떻게 달랬는지 1~2문장, after 풀린 뒤 1문장.
-names(호칭 변천사): steps는 시간 순서대로 2~5개. name은 호칭, who는 부른 방향 "PC→NPC" 또는 "NPC→PC", when은 시기(15자 이내). moment는 호칭이 바뀐 결정적 순간 1~2문장, inner는 그 순간 한 사람의 속마음 1문장, innerWho는 그 사람("PC" 또는 "NPC").
+names(호칭 변천사): pcToNpc는 PC가 NPC를 부를 때 쓴 호칭(NPC를 가리키는 말: NPC의 이름·애칭·직함 등), npcToPc는 NPC가 PC를 부를 때 쓴 호칭(PC를 가리키는 말). 부르는 사람 자기 이름은 절대 넣지 않는다. 각각 처음부터 지금까지 바뀐 순서대로 1~3개, 바뀐 적이 없으면 1개. when은 그 호칭을 쓰기 시작한 시기나 계기(15자 이내). moment는 호칭이 바뀐 결정적 순간 1~2문장, inner는 그 순간 한 사람의 속마음 1문장, innerWho는 그 사람("PC" 또는 "NPC").
 impression(첫인상과 지금): pcFirst·pcNow는 PC가 본 NPC의 처음과 지금, npcFirst·npcNow는 NPC가 본 PC의 처음과 지금. 각각 1문장(35자 이내).
-{"fight":{"topic":"","date":"","pc":"","npc":"","winner":"","count":""},"soothe":{"title":"","date":"","before":"","action":"","after":""},"names":{"steps":[{"name":"","who":"","when":""}],"moment":"","inner":"","innerWho":""},"impression":{"pcFirst":"","pcNow":"","npcFirst":"","npcNow":""}}` },
+{"fight":{"topic":"","date":"","pc":"","npc":"","winner":"","count":""},"soothe":{"title":"","date":"","before":"","action":"","after":""},"names":{"pcToNpc":[{"name":"","when":""}],"npcToPc":[{"name":"","when":""}],"moment":"","inner":"","innerWho":""},"impression":{"pcFirst":"","pcNow":"","npcFirst":"","npcNow":""}}` },
     { t: '칭호와 처방', x: `[OOC 3/3 · 칭호와 처방] ${RULES} 앞의 답변이 있으면 그 내용을 근거로 정리한다.
 title: 연말 시상식처럼 각자에게 주는 상. pc는 PC가 받는 상 이름(14자 이내, "~상"으로 끝나게, 예: 고집불통 편식상), pcWhy는 수상 이유 1문장. npc·npcWhy는 NPC가 받는 상과 이유. 올해 그 사람의 모습이 드러나게, 재미있게.
 rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유머 있게), dose는 복용법(20자 이내, 예: 하루 한 번, 365일), trailer는 ${YEAR + 1}년 두 사람의 예고편 한 줄(40자 이내).
@@ -234,7 +234,13 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     setObj('fight', ['topic', 'date', 'pc', 'npc', 'winner', 'count']);
     setObj('soothe', ['title', 'date', 'before', 'action', 'after']);
     if (o.names && typeof o.names === 'object') {
-      if (Array.isArray(o.names.steps)) d.names.steps = o.names.steps.filter((x) => x && (x.name || typeof x === 'string')).slice(0, 5).map((x) => (typeof x === 'string' ? { name: x, who: '', when: '' } : { name: str(x.name), who: str(x.who), when: str(x.when) }));
+      const conv = (arr, who) => (Array.isArray(arr) ? arr : []).filter((x) => x && (x.name || typeof x === 'string')).map((x) => (typeof x === 'string' ? { name: x, who, when: '' } : { name: str(x.name), who: who || str(x.who), when: str(x.when) }));
+      if (Array.isArray(o.names.pcToNpc) || Array.isArray(o.names.npcToPc)) d.names.steps = [...conv(o.names.pcToNpc, 'PC→NPC'), ...conv(o.names.npcToPc, 'NPC→PC')].slice(0, 6);
+      else if (Array.isArray(o.names.steps)) d.names.steps = conv(o.names.steps, '').slice(0, 6);
+      /* 부르는 사람이 자기 이름을 호칭으로 적은 칸은 뺍니다(예: NPC가 PC를 부른 호칭에 NPC 이름) */
+      const pcN = val((o.pair && o.pair.pc) || d.pair.pc); const npcN = val((o.pair && o.pair.npc) || d.pair.npc);
+      const own = (st) => { const nm = val(st.name).replace(/\s/g, ''); const u = val(st.who).toUpperCase().replace(/\s/g, ''); const self = u.startsWith('NPC') ? npcN : u.startsWith('PC') ? pcN : ''; return nm.length >= 2 && self && self.replace(/\s/g, '').includes(nm) && !(u.startsWith('NPC') ? pcN : npcN).replace(/\s/g, '').includes(nm); };
+      d.names.steps = d.names.steps.filter((st) => !own(st));
       if (o.names.moment != null) d.names.moment = str(o.names.moment);
       if (o.names.inner != null) d.names.inner = str(o.names.inner);
       if (o.names.innerWho != null) d.names.innerWho = str(o.names.innerWho);
@@ -540,55 +546,47 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       }, 0, 10));
     }
 
-    /* ---------- 올해를 한 단어로 ---------- */
+    /* ---------- 올해를 한 단어로: 사전 표제어처럼 ---------- */
     else if (key === 'word') {
       bg(KEY); topline(); head('ONE WORD', '올해를 한 단어로');
       const word = val(D.pair.word); const why = val(D.pair.wordWhy);
-      let s = 280; font(700, s); while (ctx.measureText(word).width > maxW - 40 && s > 90) { s -= 10; font(700, s); }
-      const f = ctx.measureText(word).width <= maxW - 40 ? { size: s, lines: [word] } : fit(word, maxW - 40, 2, [96, 86, 76], 700);
-      const lh = f.size * 1.1; const wh = f.lines.length * lh;
-      const depth = Math.max(4, Math.round(f.size / 22)); const deep = mix(KEY, BG, 0.45);
-      const whyLs = why ? centerLines(why, 36, 4) : []; const whyH = whyLs.length ? whyLs.length * 56 + 70 : 0;
+      let s = 320; font(700, s); while (ctx.measureText(word).width > maxW && s > 100) { s -= 8; font(700, s); }
+      const f = ctx.measureText(word).width <= maxW ? { size: s, lines: [word] } : fit(word, maxW, 2, [110, 100, 90], 700);
+      font(700, f.size); const asc = Math.ceil(Math.max(...f.lines.map((l) => ctx.measureText(l).actualBoundingBoxAscent)));
+      const lh = Math.round(f.size * 1.08); const bar = Math.max(14, Math.round(f.size * 0.07));
+      const defLs = why ? (font(400, 40), lines(why, maxW - 90, 4)) : [];
+      const meta = `명사  ·  ${n.pc} × ${n.npc}  ·  ${YEAR}`;
       stack([
-        { hh: wh + 120, gap: 0, draw: (y) => {
-          const cy = y + 60 + wh / 2;
-          /* 단어 뒤로 픽셀이 사방으로 퍼져 나가는 빛줄기 */
-          const g = 12; const er = E(0.15, 1.1); const R0 = Math.max(f.size * 0.75, 160);
-          for (let r = 0; r < 24; r++) {
-            const ang = (r / 24) * Math.PI * 2 + (r % 2 ? 0.07 : 0); const len = (r % 3 === 0 ? 11 : r % 3 === 1 ? 7 : 5);
-            for (let j = 0; j < len; j++) {
-              const pj = j / len; if (pj > er) break;
-              const rr = R0 + j * 34; const x = Math.round((W / 2 + Math.cos(ang) * rr * 1.25) / g) * g; const yy = Math.round((cy + Math.sin(ang) * rr) / g) * g;
-              const sz = j < 2 ? 12 : j < 5 ? 10 : 8; ctx.globalAlpha = (1 - pj) * 0.55 * Math.min(1, (er - pj) * 6 + 0.2);
-              ctx.fillStyle = j % 4 === 0 ? KEY_SOFT : KEY; ctx.fillRect(x - sz / 2, yy - sz / 2, sz, sz);
-            }
-          }
-          ctx.globalAlpha = 1;
-          /* 글자마다 튀어 오르며 내려앉는 입체 글자 */
+        /* 표제어 위 머리줄 */
+        { hh: 46, gap: 0, draw: (y) => layer(E(0.15), () => {
+          eyebrow(`WORD OF ${YEAR}`, M, y + 20, 'left', KEY, 22); eyebrow('NO.01', W - M, y + 20, 'right', DIM, 22);
+          rule(M, y + 44, maxW, 0.2);
+        }, 0, 0) },
+        /* 표제어: 글자가 밑줄 아래에서 하나씩 올라오고, 강조색 밑줄이 왼쪽부터 그어집니다 */
+        { hh: asc + (f.lines.length - 1) * lh + 28 + bar, gap: 64, draw: (y) => {
           f.lines.forEach((l, li) => {
-            font(700, f.size); const chars = [...l]; const ws = chars.map((c) => ctx.measureText(c).width);
-            let x = W / 2 - ws.reduce((a, b) => a + b, 0) / 2 - depth / 2; const by = cy - wh / 2 + (li + 0.86) * lh;
+            font(700, f.size); const by = y + asc + li * lh; const chars = [...l];
+            ctx.save(); ctx.beginPath(); ctx.rect(0, by - f.size * 1.05, W, f.size * 1.25); ctx.clip();
+            let x = M;
             chars.forEach((c, i) => {
-              const k = li * 4 + i; const e = E(0.35 + k * 0.12, 0.55); const cx = x + ws[i] / 2; x += ws[i];
-              pop(e, cx, by - f.size * 0.4, () => {
-                font(700, f.size); const dd = Math.round(depth * Math.min(1, e * 1.4));
-                for (let d = dd; d >= 1; d--) txt(c, cx - ws[i] / 2 + d, by + d, d === dd ? KEY : deep, 'left');
-                txt(c, cx - ws[i] / 2, by, '#f6f7f2', 'left');
-              }, 0.2);
+              const e = E(0.3 + (li * chars.length + i) * 0.09, 0.6); const w = ctx.measureText(c).width;
+              if (e > 0.002) { ctx.globalAlpha = Math.min(1, e * 2); txt(c, x, by + (1 - e) * f.size * 0.9, '#ffffff'); ctx.globalAlpha = 1; }
+              x += w;
             });
+            ctx.restore();
+            if (li === f.lines.length - 1) {
+              const ww = ctx.measureText(l).width; const ew = E(0.3 + chars.length * 0.09, 0.7);
+              ctx.fillStyle = KEY; ctx.fillRect(M, by + 28, Math.round((ww + 12) * ew), bar);
+            }
           });
         } },
-        { hh: whyH, gap: 50, draw: (y) => {
-          const bw = Math.min(maxW, Math.max(...whyLs.map((l) => (font(400, 36), ctx.measureText(l).width))) + 120); const bx = W / 2 - bw / 2;
-          const e = E(1.0, 0.6); const c = 26; const t2 = 6;
-          layer(e, () => {
-            ctx.fillStyle = KEY;
-            [[bx, y, 1, 1], [bx + bw, y, -1, 1], [bx, y + whyH, 1, -1], [bx + bw, y + whyH, -1, -1]].forEach(([x0, y0, sx, sy]) => {
-              ctx.fillRect(sx > 0 ? x0 : x0 - c, sy > 0 ? y0 : y0 - t2, c, t2); ctx.fillRect(sx > 0 ? x0 : x0 - t2, sy > 0 ? y0 : y0 - c, t2, c);
-            });
-            font(400, 36); whyLs.forEach((l, i) => txt(l, W / 2, y + 35 + 36 + i * 56, '#ffffff', 'center'));
-          }, 0, 14);
-        } },
+        /* 품사·주인 줄 */
+        { hh: 22, gap: 56, draw: (y) => layer(E(1.0), () => { font(400, 26, F_MONO); txt(ellipsize(meta, maxW), M, y + 21, MUTED); }, 0, 10) },
+        /* 뜻풀이 */
+        { hh: defLs.length ? 40 + (defLs.length - 1) * 62 : 0, gap: 56, draw: (y) => layer(E(1.2), () => {
+          ctx.fillStyle = KEY; ctx.fillRect(M, y - 6, 52, 52); font(700, 30, F_MONO); txt('1', M + 26, y + 31, onKey(KEY), 'center');
+          font(400, 40); defLs.forEach((l, i) => txt(l, M + 90, y + 34 + i * 62, '#ffffff'));
+        }, 0, 16) },
       ]);
     }
 
@@ -614,12 +612,15 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         ctx.fillStyle = BG; ctx.fillRect(x - 17, y - 17, 34, 34); ctx.fillStyle = pc(i); ctx.fillRect(x - 11, y - 11, 22, 22);
         font(700, 44); txt(p.value === '' ? '–' : `${p.value}°`, x, y - 36, '#ffffff', 'center');
       }));
+      /* 줄마다 위아래 선 사이 정가운데에 놓습니다 */
       const ry = 1040; const rh = (H - 200 - ry) / pts.length;
       pts.forEach((p, i) => layer(E(1.5 + i * 0.12), () => {
-        const y = ry + i * rh; rule(M, y, maxW, 0.12);
-        font(400, 20, F_MONO); dot(M, y + 56, pc(i), 16);
-        eyebrow(val(p.q) || `${i + 1}분기`, M + 32, y + 56, 'left', soft(pc(i)), 20);
-        para(val(p.event) || '—', M + 180, y + 58, maxW - 180, 32, val(p.event) ? '#ffffff' : DIM, 2, 46);
+        const y = ry + i * rh; rule(M, y, maxW, 0.12); if (i === pts.length - 1) rule(M, y + rh, maxW, 0.12);
+        font(400, 32); const ls = lines(val(p.event) || '—', maxW - 180, 2); const th = 24 + (ls.length - 1) * 46;
+        const top = y + (rh - th) / 2; const base = top + 24;
+        font(400, 20, F_MONO); dot(M, base, pc(i), 16);
+        eyebrow(val(p.q) || `${i + 1}분기`, M + 32, base, 'left', soft(pc(i)), 20);
+        font(400, 32); ls.forEach((l, j) => txt(l, M + 180, base + 2 + j * 46, val(p.event) ? '#ffffff' : DIM));
       }));
     }
 
@@ -707,7 +708,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     /* ---------- 호칭 변천사 ---------- */
     else if (key === 'names') {
       bg(KEY); topline(); head('SCENE · NAMES', '호칭 변천사');
-      const N = D.names; const steps = N.steps.filter((x) => val(x.name)).slice(0, 5);
+      const N = D.names; const steps = N.steps.filter((x) => val(x.name)).slice(0, 6);
       /* 부른 방향끼리 묶습니다: "유노 → 데인" 아래에 유노가 데인을 부른 이름들 */
       const dirOf = (w) => { const u = val(w).toUpperCase().replace(/\s/g, ''); return u.startsWith('NPC') ? 'npc' : u.startsWith('PC') ? 'pc' : ''; };
       const groups = []; steps.forEach((st) => { const d = dirOf(st.who) || 'pc'; let g = groups.find((x) => x.d === d); if (!g) groups.push(g = { d, list: [] }); g.list.push(st); });
