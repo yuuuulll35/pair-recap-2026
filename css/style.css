@@ -16,11 +16,11 @@
   src: url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/GalmuriMono11.woff2") format("woff2");
 }
 :root {
-  --a: #7fd8ff;
-  --b: #b48cff;
-  --key: #ffc94d;
-  --key-soft: #ffdf94;
-  --on-key: #1a1204;
+  --a: #6fc8ff;
+  --b: #c3aeff;
+  --key: #69d6aa;
+  --key-soft: #a9e8cd;
+  --on-key: #06140e;
   --key-deep: color-mix(in srgb, var(--key) 45%, var(--bg));
   --bg: #08090c;
   --ink: #f6f7f2;

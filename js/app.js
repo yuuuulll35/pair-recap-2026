@@ -8,8 +8,9 @@
      --------------------------------------------------------- */
   const STORE_KEY = 'pair-recap:v2';
   const YEAR = new Date().getFullYear();
-  const PALETTE = ['#7fd8ff', '#b48cff', '#8b9bff', '#7ff0c8', '#ff9fb8', '#ffa978', '#fff07a', '#e8e8e8'];
-  const ACCENTS = ['#ffc94d', '#ff8a4d', '#5ef0c0', '#4dc3ff', '#9a7bff', '#d4ff3d', '#ff3d9a', '#f2f2f2'];
+  /* 팔레트는 모두 같은 밝기·채도(OKLCH L 0.80, C 0.12)라 어떤 둘을 골라도 한쪽만 튀지 않습니다 */
+  const PALETTE = ['#6fc8ff', '#c3aeff', '#98bcff', '#43d5dc', '#f59ecf', '#ff9e96', '#d6bd5c', '#e8e8e8'];
+  const ACCENTS = ['#69d6aa', '#fea47c', '#e1b75c', '#a4cd79', '#6fc8ff', '#c3aeff', '#fd9cba', '#f2f2f2'];
   const DEFAULT_KEY = ACCENTS[0];
 
   const blankData = () => ({
@@ -392,7 +393,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const mix = (h1, h2, r) => { const a = rgb(h1); const b = rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * r).toString(16).padStart(2, '0')).join(''); };
   const soft = (c) => mix(c, '#ffffff', 0.35);
   const lum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const onKey = (c) => (lum(c) > 0.3 ? '#1a1204' : '#ffffff');
+  const onKey = (c) => (lum(c) > 0.3 ? '#06140e' : '#ffffff');
 
   function wrapLines(ctx, text, maxW) {
     const out = [];
