@@ -18,22 +18,36 @@
 <body>
 
   <main id="app">
-    <!-- 1. 인트로: 부팅 화면 -->
+    <!-- 1. 인트로 -->
     <section id="intro" class="screen active" aria-labelledby="intro-title">
+      <canvas id="sparks" aria-hidden="true"></canvas>
+      <div class="intro-glow" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="intro-body">
-        <p class="eyebrow"><span data-year>2026</span> PAIR RECAP</p>
-        <h1 id="intro-title" class="hero-title">
-          <span class="t-year" data-year>2026</span>
-          <span class="t-en">PAIR RECAP</span>
-          <span class="t-ko">두 사람의 연말 페어 리캡</span>
-        </h1>
-        <p class="hero-sub">OOC 프롬프트를 보내고 AI의 답변을 붙여 넣으면 끝.<br />한 단어, 온도, 대사, 숫자, 싸움과 화해, 호칭까지 올해를 결산해요.</p>
-        <div class="intro-actions">
-          <button class="btn primary big" id="btn-start" type="button"><span>리캡 만들기</span></button>
-          <button class="btn ghost" id="btn-sample" type="button">예시로 먼저 보기</button>
+        <div class="intro-copy">
+          <p class="eyebrow"><span data-year>2026</span> PAIR RECAP</p>
+          <h1 id="intro-title" class="hero-title">
+            <span class="t-year" data-year data-split>2026</span>
+            <span class="t-en" data-split>PAIR RECAP</span>
+            <span class="t-ko">두 사람의 연말 페어 리캡</span>
+          </h1>
         </div>
-        <p class="intro-note" id="resume-note" hidden>이전에 붙여 넣은 기록이 남아 있어요. 이어서 채울 수 있어요.</p>
+        <div class="fan" id="fan" aria-hidden="true">
+          <canvas class="fan-card l"></canvas>
+          <canvas class="fan-card r"></canvas>
+          <canvas class="fan-card c"></canvas>
+          <span class="fan-label" id="fan-label"></span>
+        </div>
+        <div class="intro-cta">
+          <p class="hero-sub">OOC 프롬프트를 보내고 AI의 답변을 붙여 넣으면 끝.<br />한 단어, 온도, 대사, 숫자, 싸움과 화해, 호칭까지 올해를 결산해요.</p>
+          <div class="intro-actions">
+            <button class="btn primary big shine" id="btn-start" type="button"><span>리캡 만들기</span></button>
+            <button class="btn ghost" id="btn-sample" type="button">예시로 먼저 보기</button>
+          </div>
+          <p class="intro-note" id="resume-note" hidden>이전에 붙여 넣은 기록이 남아 있어요. 이어서 채울 수 있어요.</p>
+        </div>
       </div>
+      <div class="marquee" aria-hidden="true"><div class="mq-track" id="mq-a"></div></div>
+      <div class="marquee alt" aria-hidden="true"><div class="mq-track" id="mq-b"></div></div>
     </section>
 
     <!-- 2. 만들기: OOC 프롬프트를 보내고 AI의 JSON 답변을 붙여 넣습니다 -->
@@ -63,8 +77,10 @@
         </section>
 
         <section class="card">
-          <div class="win-bar"><b>03 · 두 사람의 색</b></div>
+          <div class="win-bar"><b>03 · 색</b></div>
           <div class="card-body colors">
+            <p class="card-desc">팔레트에서 고르거나, 맨 끝의 ‘직접’을 눌러 아무 색이나 고르세요. 포인트 색은 리캡 전체의 강조색이에요.</p>
+            <div class="color-row"><span class="lab"><i class="dot k"></i><span>포인트</span></span><div class="swatches" id="sw-keyColor"></div></div>
             <div class="color-row"><span class="lab"><i class="dot a"></i><span id="lab-pc">PC</span></span><div class="swatches" id="sw-pcColor"></div></div>
             <div class="color-row"><span class="lab"><i class="dot b"></i><span id="lab-npc">NPC</span></span><div class="swatches" id="sw-npcColor"></div></div>
           </div>

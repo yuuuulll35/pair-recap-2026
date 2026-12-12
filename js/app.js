@@ -9,6 +9,8 @@
   const STORE_KEY = 'pair-recap:v2';
   const YEAR = new Date().getFullYear();
   const PALETTE = ['#ff4fa8', '#ff8ad8', '#c48bff', '#8b9bff', '#7fd8ff', '#8cffc9', '#fff07a', '#ff7a7a'];
+  const ACCENTS = ['#ff3d9a', '#ff5b3d', '#ffb020', '#d4ff3d', '#3dffa8', '#3dc8ff', '#8b6bff', '#f2f2f2'];
+  const DEFAULT_KEY = ACCENTS[0];
 
   const blankData = () => ({
     pair: { pc: '', npc: '', word: '', wordWhy: '' },
@@ -222,12 +224,14 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   /* ---------------------------------------------------------
      상태
      --------------------------------------------------------- */
-  const blankState = () => ({ pcColor: PALETTE[0], npcColor: PALETTE[4], data: blankData() });
+  const blankState = () => ({ keyColor: DEFAULT_KEY, pcColor: PALETTE[0], npcColor: PALETTE[4], data: blankData() });
   function normalize(raw) {
     const s = blankState();
     if (!raw || typeof raw !== 'object') return s;
-    if (raw.pcColor) s.pcColor = raw.pcColor;
-    if (raw.npcColor) s.npcColor = raw.npcColor;
+    const hex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+    if (hex(raw.keyColor)) s.keyColor = raw.keyColor;
+    if (hex(raw.pcColor)) s.pcColor = raw.pcColor;
+    if (hex(raw.npcColor)) s.npcColor = raw.npcColor;
     if (raw.data) s.data = applyJSON(blankData(), raw.data).d;
     return s;
   }
@@ -244,8 +248,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const whoColor = (w) => (val(w).toUpperCase().startsWith('NPC') ? state.npcColor : state.pcColor);
 
   function applyColors() {
-    document.documentElement.style.setProperty('--a', state.pcColor);
-    document.documentElement.style.setProperty('--b', state.npcColor);
+    const st = document.documentElement.style;
+    st.setProperty('--a', state.pcColor); st.setProperty('--b', state.npcColor);
+    st.setProperty('--key', state.keyColor); st.setProperty('--key-soft', mix(state.keyColor, '#ffffff', 0.45));
+    st.setProperty('--on-key', onKey(state.keyColor));
   }
 
   /* ---------------------------------------------------------
@@ -254,6 +260,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   function show(id) {
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     if (id !== 'deck') cancelAnimationFrame(deck.raf);
+    if (id === 'intro') startIntro(); else stopIntro();
     window.scrollTo(0, 0);
   }
 
@@ -272,12 +279,19 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
           else toast('복사하지 못했어요. 다시 눌러 주세요');
         } })));
     });
-    ['pcColor', 'npcColor'].forEach((prop) => {
+    [['keyColor', ACCENTS], ['pcColor', PALETTE], ['npcColor', PALETTE]].forEach(([prop, pal]) => {
       const row = $(`#sw-${prop}`); row.textContent = '';
-      const custom = h('input', { type: 'color', class: 'sw-custom', 'aria-label': '직접 고르기', oninput: (e) => { state[prop] = e.target.value; sync(); save(); } });
-      const sync = () => { $$('.sw', row).forEach((b) => b.classList.toggle('on', b.dataset.c.toLowerCase() === state[prop].toLowerCase())); custom.value = state[prop]; applyColors(); };
-      PALETTE.forEach((c) => row.append(h('button', { type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`, onclick: () => { state[prop] = c; sync(); save(); } })));
-      row.append(custom); sync();
+      const code = h('span', { text: '직접' });
+      const input = h('input', { type: 'color', 'aria-label': '직접 고르기', oninput: (e) => { state[prop] = e.target.value; sync(); save(); } });
+      const pick = h('label', { class: 'sw-pick' }, h('i'), code, input);
+      const sync = () => {
+        const cur = state[prop].toLowerCase(); let hit = false;
+        $$('.sw', row).forEach((b) => { const on = b.dataset.c.toLowerCase() === cur; b.classList.toggle('on', on); hit = hit || on; });
+        pick.classList.toggle('on', !hit); pick.style.setProperty('--c', cur); code.textContent = hit ? '직접' : cur.toUpperCase();
+        input.value = cur; applyColors(); paintFanStatic();
+      };
+      pal.forEach((c) => row.append(h('button', { type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`, onclick: () => { state[prop] = c; sync(); save(); } })));
+      row.append(pick); sync();
     });
     renderProgress();
   }
@@ -319,7 +333,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const F_SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
   const F_PX = '"Galmuri11", ' + F_SANS;
   const F_MONO = '"GalmuriMono11", "Galmuri11", ' + F_SANS;
-  const BG = '#0b0410'; const KEY = '#ff3d9a'; const KEY_SOFT = '#ff8cc6';
+  const BG = '#0b0410';
   const MUTED = 'rgba(255,220,240,.74)'; const DIM = 'rgba(255,180,220,.45)';
   const HEART_D = 'M1 0h2v1h1V0h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z';
   const ANIM_END = 3.2;
@@ -347,6 +361,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const rgba = (hex, a) => { const [r, g, b] = rgb(hex); return `rgba(${r},${g},${b},${a})`; };
   const mix = (h1, h2, r) => { const a = rgb(h1); const b = rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * r).toString(16).padStart(2, '0')).join(''); };
   const soft = (c) => mix(c, '#ffffff', 0.35);
+  const lum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const onKey = (c) => (lum(c) > 0.3 ? '#1b0614' : '#ffffff');
 
   function wrapLines(ctx, text, maxW) {
     const out = [];
@@ -379,6 +395,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   function paintPage(ctx, key, t, pos, total) {
     const D = state.data; const n = names();
     const A = state.pcColor; const B = state.npcColor;
+    const KEY = state.keyColor; const KEY_SOFT = mix(KEY, '#ffffff', 0.45);
     const W = PW; const H = PH; const M = 96; const maxW = W - M * 2;
     const E = (delay, dur = 0.5) => (t == null ? 1 : easeOut(clamp01((t - delay) / dur)));
 
@@ -700,7 +717,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
           pop(E(1.0, 0.45), W - M - 170, y + bh, () => {
             ctx.save(); ctx.translate(W - M - 170, y + bh); ctx.rotate(-0.06);
             prect(ctx, -150, -48, 300, 96, 6); ctx.fillStyle = KEY; ctx.fill();
-            font(700, 40); ctx.textBaseline = 'middle'; txt('최종 판정', 0, 3, '#1b0614', 'center'); ctx.textBaseline = 'alphabetic'; ctx.restore();
+            font(700, 40); ctx.textBaseline = 'middle'; txt('최종 판정', 0, 3, onKey(KEY), 'center'); ctx.textBaseline = 'alphabetic'; ctx.restore();
           }, 1.6);
         } },
         { hh: val(R.trailer) ? 64 + paraH(R.trailer, maxW, 42, 3, 60, 700) : 0, gap: 160, draw: (y) => layer(E(1.5), () => {
@@ -893,7 +910,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const cv = $('#confetti'); const ctx = cv.getContext('2d');
     const dpr = Math.min(2, devicePixelRatio || 1); const W = innerWidth; const H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = [state.pcColor, state.npcColor, KEY, '#ffffff'];
+    const cols = [state.pcColor, state.npcColor, state.keyColor, '#ffffff'];
     const heart = new Path2D(HEART_D);
     const ps = Array.from({ length: 110 }, (_, i) => {
       const side = i % 2 ? 1 : -1; const ang = (-Math.PI / 2) + side * (0.2 + Math.random() * 0.7);
@@ -916,11 +933,101 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
 
   /* ---------------------------------------------------------
+     인트로 — 예시 카드가 실제로 넘어가는 미리보기, 반짝이, 흐르는 띠
+     --------------------------------------------------------- */
+  const intro = { raf: 0, sparkRaf: 0, idx: 0, t0: 0, done: false, data: null, list: [], on: false };
+  const pad2 = (x) => String(x).padStart(2, '0');
+
+  function paintWith(cv, key, t, pos, total) {
+    if (!cv || !cv.width || !intro.data) return;
+    const ctx = cv.getContext('2d'); const saved = state.data; state.data = intro.data;
+    try { ctx.setTransform(cv.width / PW, 0, 0, cv.height / PH, 0, 0); paintPage(ctx, key, t, pos, total); } finally { state.data = saved; }
+  }
+  function sizeFan() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    $$('.fan-card').forEach((cv) => { cv.width = Math.round(cv.offsetWidth * dpr); cv.height = Math.round(cv.offsetHeight * dpr); });
+  }
+  function paintFanSides() {
+    const N = intro.list.length; if (!N) return; const i = intro.idx;
+    const l = (i - 1 + N) % N; const r = (i + 1) % N;
+    paintWith($('.fan-card.l'), intro.list[l].k, null, l, N);
+    paintWith($('.fan-card.r'), intro.list[r].k, null, r, N);
+    $('#fan-label').textContent = `${pad2(i + 1)} / ${pad2(N)} · ${intro.list[i].name}`;
+  }
+  function paintFanStatic() {
+    if (!intro.list.length) return;
+    const t = intro.done || reduced ? null : Math.min(ANIM_END, (performance.now() - intro.t0) / 1000);
+    paintFanSides(); paintWith($('.fan-card.c'), intro.list[intro.idx].k, t, intro.idx, intro.list.length);
+  }
+  function fanLoop(now) {
+    const N = intro.list.length; const c = $('.fan-card.c'); const t = (now - intro.t0) / 1000;
+    if (t > ANIM_END + 1.3) {
+      intro.idx = (intro.idx + 1) % N; intro.t0 = now; intro.done = false;
+      c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip');
+      paintFanSides(); paintWith(c, intro.list[intro.idx].k, 0, intro.idx, N);
+    } else if (!intro.done) {
+      if (t >= ANIM_END) { intro.done = true; paintWith(c, intro.list[intro.idx].k, null, intro.idx, N); }
+      else paintWith(c, intro.list[intro.idx].k, t, intro.idx, N);
+    }
+    intro.raf = requestAnimationFrame(fanLoop);
+  }
+
+  function sparkLoop() {
+    const cv = $('#sparks'); const ctx = cv.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1); const W = cv.offsetWidth; const H = cv.offsetHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const heart = new Path2D(HEART_D);
+    const spawn = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : H + 12, v: 0.15 + Math.random() * 0.55, s: [2, 3, 3, 4][(Math.random() * 4) | 0], c: (Math.random() * 3) | 0, ph: Math.random() * 6.28, heart: Math.random() < 0.16 });
+    const ps = Array.from({ length: Math.round(Math.min(70, (W * H) / 14000)) }, () => spawn(true));
+    const step = (now) => {
+      ctx.clearRect(0, 0, W, H); const cols = [state.keyColor, state.pcColor, state.npcColor];
+      for (const p of ps) {
+        p.y -= p.v; p.x += Math.sin(now / 1400 + p.ph) * 0.18;
+        if (p.y < -12) Object.assign(p, spawn(false));
+        ctx.globalAlpha = 0.15 + 0.5 * (0.5 + 0.5 * Math.sin(now / 380 + p.ph * 3));
+        ctx.fillStyle = cols[p.c];
+        if (p.heart) { ctx.save(); ctx.translate(Math.round(p.x), Math.round(p.y)); ctx.scale(p.s * 0.9, p.s * 0.9); ctx.fill(heart); ctx.restore(); }
+        else ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+      }
+      ctx.globalAlpha = 1;
+      intro.sparkRaf = requestAnimationFrame(step);
+    };
+    intro.sparkRaf = requestAnimationFrame(step);
+  }
+
+  function buildIntro() {
+    intro.data = applyJSON(blankData(), SAMPLE).d;
+    intro.list = PAGE_DEFS.filter((p) => p.has(intro.data));
+    /* 글자를 한 자씩 나눠 차례로 떨어지게 합니다 */
+    $$('[data-split]').forEach((el) => {
+      const text = el.textContent; el.textContent = ''; el.setAttribute('aria-label', text);
+      [...text].forEach((ch, i) => el.append(h('span', { class: 'ch', 'aria-hidden': 'true', style: `--i:${i}`, text: ch })));
+    });
+    const band = (el, items) => { for (let k = 0; k < 2; k++) items.forEach((x) => el.append(h('span', { text: x }))); };
+    band($('#mq-a'), PAGE_DEFS.slice(1).map((p) => `${p.name} ✦`));
+    band($('#mq-b'), Array(6).fill(`PAIR RECAP ${YEAR} · PC × NPC · OOC → JSON → 9:16 ·`));
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (intro.on) { stopIntro(); startIntro(); } }, 160); });
+  }
+  function startIntro() {
+    if (intro.on) return; intro.on = true;
+    requestAnimationFrame(() => {
+      if (!intro.on) return;
+      sizeFan(); intro.t0 = performance.now(); intro.done = false; paintFanStatic();
+      if (reduced) return;
+      intro.raf = requestAnimationFrame(fanLoop); sparkLoop();
+    });
+  }
+  function stopIntro() {
+    intro.on = false; cancelAnimationFrame(intro.raf); cancelAnimationFrame(intro.sparkRaf);
+  }
+
+  /* ---------------------------------------------------------
      시작
      --------------------------------------------------------- */
   function init() {
     $$('[data-year]').forEach((el) => { el.textContent = YEAR; });
-    applyColors(); buildMake(); bindDeck();
+    buildIntro(); applyColors(); buildMake(); bindDeck(); startIntro();
+    loadFonts().then(() => { if (intro.on) paintFanStatic(); });
     $('#resume-note').hidden = !restored;
 
     $('#btn-start').addEventListener('click', () => show('make'));
