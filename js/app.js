@@ -19,9 +19,9 @@
     stats: [0, 1, 2, 3].map(() => ({ label: '', value: '', unit: '', note: '' })),
     fight: { topic: '', date: '', pc: '', npc: '', winner: '', count: '' },
     soothe: { title: '', date: '', before: '', action: '', after: '' },
-    names: { steps: [], moment: '', inner: '' },
+    names: { steps: [], moment: '', inner: '', innerWho: '' },
     impression: { pcFirst: '', pcNow: '', npcFirst: '', npcNow: '' },
-    title: { name: '', why: '' },
+    title: { pc: '', pcWhy: '', npc: '', npcWhy: '' },
     rx: { line: '', dose: '', trailer: '' },
   });
 
@@ -54,9 +54,10 @@
       ],
       moment: '못 들은 척하는 이든에게 서하가 한 번 더, 이름만 불렀다.',
       inner: '이름 두 글자가 이렇게 다르게 들릴 줄은 몰랐다.',
+      innerWho: 'NPC',
     },
     impression: { pcFirst: '규칙밖에 모르는 피곤한 사람', pcNow: '규칙을 깨면서까지 나를 챙기는 사람', npcFirst: '혼자 다 짊어지려는 무모한 사람', npcNow: '기대는 법을 이제 막 배우는 사람' },
-    title: { name: '티격태격 끝에 결국 서로인 페어', why: '매주 싸웠지만 한 번도 등을 완전히 돌린 적은 없었으니까.' },
+    title: { pc: '먼저 등 돌리기 장인상', pcWhy: '싸울 때마다 먼저 돌아섰지만, 돌아오는 것도 늘 먼저였다.', npc: '문 앞 철벽 수비상', npcWhy: '말로 이기는 대신 비켜 주지 않는 쪽을 골랐다.' },
     rx: { line: '자존심은 식전에, 진심은 식후에. 순서를 바꾸지 말 것.', dose: '하루 한 번, 365일', trailer: '이번엔 서하가 먼저 사과하는 해가 온다.' },
   };
 
@@ -79,13 +80,13 @@ stats: 올해를 숫자로 본 재미있는 항목 4개. label은 항목 이름(
     { t: '네 장면', x: `[OOC 2/3 · 네 장면] ${RULES}
 fight(가장 많이 싸운 주제): topic 한 줄(25자 이내), date 시기, pc·npc는 각자의 입장이나 대표 반응 1~2문장, winner는 "PC"·"NPC"·"무승부" 중 하나, count는 빈도(예: 거의 매주).
 soothe(가장 잘 달랜 순간): title 한 줄, date, before 달래기 전 상태 1문장, action 누가 어떻게 달랬는지 1~2문장, after 풀린 뒤 1문장.
-names(호칭 변천사): steps는 시간 순서대로 2~5개. name은 호칭, who는 "PC→NPC" 또는 "NPC→PC", when은 시기(15자 이내). moment는 호칭이 바뀐 결정적 순간 1~2문장, inner는 그때 말로는 못 한 속마음 1문장.
+names(호칭 변천사): steps는 시간 순서대로 2~5개. name은 호칭, who는 부른 방향 "PC→NPC" 또는 "NPC→PC", when은 시기(15자 이내). moment는 호칭이 바뀐 결정적 순간 1~2문장, inner는 그 순간 한 사람의 속마음 1문장, innerWho는 그 사람("PC" 또는 "NPC").
 impression(첫인상과 지금): pcFirst·pcNow는 PC가 본 NPC의 처음과 지금, npcFirst·npcNow는 NPC가 본 PC의 처음과 지금. 각각 1문장(35자 이내).
-{"fight":{"topic":"","date":"","pc":"","npc":"","winner":"","count":""},"soothe":{"title":"","date":"","before":"","action":"","after":""},"names":{"steps":[{"name":"","who":"","when":""}],"moment":"","inner":""},"impression":{"pcFirst":"","pcNow":"","npcFirst":"","npcNow":""}}` },
+{"fight":{"topic":"","date":"","pc":"","npc":"","winner":"","count":""},"soothe":{"title":"","date":"","before":"","action":"","after":""},"names":{"steps":[{"name":"","who":"","when":""}],"moment":"","inner":"","innerWho":""},"impression":{"pcFirst":"","pcNow":"","npcFirst":"","npcNow":""}}` },
     { t: '칭호와 처방', x: `[OOC 3/3 · 칭호와 처방] ${RULES} 앞의 답변이 있으면 그 내용을 근거로 정리한다.
-title: name은 올해의 페어 칭호(20자 이내, "~한 페어" 형식), why는 그렇게 붙인 이유 1~2문장.
+title: 연말 시상식처럼 각자에게 주는 상. pc는 PC가 받는 상 이름(14자 이내, "~상"으로 끝나게, 예: 고집불통 편식상), pcWhy는 수상 이유 1문장. npc·npcWhy는 NPC가 받는 상과 이유. 올해 그 사람의 모습이 드러나게, 재미있게.
 rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유머 있게), dose는 복용법(20자 이내, 예: 하루 한 번, 365일), trailer는 ${YEAR + 1}년 두 사람의 예고편 한 줄(40자 이내).
-{"title":{"name":"","why":""},"rx":{"line":"","dose":"","trailer":""}}` },
+{"title":{"pc":"","pcWhy":"","npc":"","npcWhy":""},"rx":{"line":"","dose":"","trailer":""}}` },
   ];
 
   /* 붙여 넣은 답변에서 어떤 부분이 채워졌는지 보여 줄 목록 */
@@ -98,7 +99,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     { k: 'soothe', label: '가장 잘 달랜 순간', has: (d) => !!(d.soothe.title || d.soothe.action) },
     { k: 'names', label: '호칭 변천사', has: (d) => d.names.steps.some((x) => x.name) },
     { k: 'impression', label: '첫인상과 지금', has: (d) => !!(d.impression.pcFirst || d.impression.pcNow || d.impression.npcFirst || d.impression.npcNow) },
-    { k: 'title', label: '올해의 칭호', has: (d) => !!d.title.name },
+    { k: 'title', label: '올해의 칭호', has: (d) => !!(d.title.pc || d.title.npc) },
     { k: 'rx', label: '한 줄 처방', has: (d) => !!d.rx.line },
   ];
 
@@ -235,10 +236,11 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       if (Array.isArray(o.names.steps)) d.names.steps = o.names.steps.filter((x) => x && (x.name || typeof x === 'string')).slice(0, 5).map((x) => (typeof x === 'string' ? { name: x, who: '', when: '' } : { name: str(x.name), who: str(x.who), when: str(x.when) }));
       if (o.names.moment != null) d.names.moment = str(o.names.moment);
       if (o.names.inner != null) d.names.inner = str(o.names.inner);
+      if (o.names.innerWho != null) d.names.innerWho = str(o.names.innerWho);
       got.add('names');
     }
     setObj('impression', ['pcFirst', 'pcNow', 'npcFirst', 'npcNow']);
-    if (typeof o.title === 'string') { d.title.name = o.title; got.add('title'); } else setObj('title', ['name', 'why']);
+    setObj('title', ['pc', 'pcWhy', 'npc', 'npcWhy']);
     setObj('rx', ['line', 'dose', 'trailer']);
     return { d, got };
   }
@@ -267,7 +269,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* noop */ } };
   const names = () => ({ pc: val(state.data.pair.pc) || 'PC', npc: val(state.data.pair.npc) || 'NPC' });
   const whoName = (w) => { const n = names(); const s = val(w).toUpperCase(); if (s.startsWith('NPC')) return n.npc; if (s.startsWith('PC')) return n.pc; return val(w); };
-  const whoColor = (w) => (val(w).toUpperCase().startsWith('NPC') ? state.npcColor : state.pcColor);
 
   function applyColors() {
     const st = document.documentElement.style;
@@ -393,7 +394,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     { k: 'soothe', name: '가장 잘 달랜 순간', has: (d) => !!(val(d.soothe.title) || val(d.soothe.action)) },
     { k: 'names', name: '호칭 변천사', has: (d) => d.names.steps.some((x) => val(x.name)) },
     { k: 'impression', name: '첫인상과 지금', has: (d) => !!(val(d.impression.pcFirst) || val(d.impression.pcNow) || val(d.impression.npcFirst) || val(d.impression.npcNow)) },
-    { k: 'title', name: '올해의 칭호', has: (d) => !!val(d.title.name) },
+    { k: 'title', name: '올해의 칭호', has: (d) => !!(val(d.title.pc) || val(d.title.npc)) },
     { k: 'rx', name: '한 줄 처방', has: (d) => !!val(d.rx.line) },
   ];
   const pages = () => PAGE_DEFS.filter((p) => p.has(state.data));
@@ -473,7 +474,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       font(700, size); const g = gap * (1 + (1 - e) * 4);
       txt(s, x - g, y - g, A, align); txt(s, x + g, y + g, B, align); txt(s, x, y, '#fff6fb', align);
     };
-    const dot = (x, y, c, s = 14) => { ctx.fillStyle = c; ctx.fillRect(x, y - s, s, s); };
+    /* 지금 글꼴 기준으로 글자 몸통의 세로 가운데에 맞춘 네모 (y = 글자 기준선) */
+    const dot = (x, y, c, s = 14) => { const m = ctx.measureText('가'); const mid = y - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; ctx.fillStyle = c; ctx.fillRect(x, Math.round(mid - s / 2), s, s); };
     const rule = (x, y, w, a = 0.14) => { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x, y, w, 2); };
     const para = (s, x, y, mw, size, color, maxLines, lh = size * 1.5, w = 400) => { font(w, size); const ls = lines(s, mw, maxLines); ls.forEach((l, i) => txt(l, x, y + i * lh, color)); return ls.length * lh; };
     const paraH = (s, mw, size, maxLines, lh = size * 1.5, w = 400) => { if (!val(s)) return 0; font(w, size); return lines(s, mw, maxLines).length * lh; };
@@ -496,13 +498,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     }), 0, 0, W, H);
     const topline = () => {
       eyebrow(`PAIR RECAP ${YEAR}`, M, 128, 'left', MUTED);
-      eyebrow(`${String(pos + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`, W - M, 128, 'right', DIM);
-    };
-    const bottomline = () => {
-      const y = H - 104; font(700, 24); let x = M;
-      dot(x, y - 4, A); x += 26; txt(ellipsize(n.pc, 300), x, y, MUTED); x += Math.min(300, ctx.measureText(n.pc).width) + 18;
-      font(400, 22); txt('×', x, y - 1, DIM); x += 34;
-      dot(x, y - 4, B); x += 26; font(700, 24); txt(ellipsize(n.npc, 300), x, y, MUTED);
     };
     /* 장 제목: 영문 눈썹 + 한글 제목 */
     const head = (en, ko) => layer(E(0.05), () => { eyebrow(en, M, 236); font(700, 64); txt(ko, M, 316, '#ffffff'); });
@@ -523,7 +518,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     };
     const nameTag = (who, x, y) => {
       const c = who === 'pc' ? A : B; const nm = who === 'pc' ? n.pc : n.npc;
-      font(700, 26); dot(x, y - 2, c); txt(nm, x + 26, y, soft(c));
+      font(700, 26); dot(x, y, c); txt(nm, x + 26, y, soft(c));
     };
     /* 큰 제목 + DATE 줄 */
     const headline = (s, date, sizes, maxLines = 3) => {
@@ -561,15 +556,53 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
     /* ---------- 올해를 한 단어로 ---------- */
     else if (key === 'word') {
-      bg(A); topline(); head('ONE WORD', '올해를 한 단어로');
+      bg(KEY); topline(); head('ONE WORD', '올해를 한 단어로');
       const word = val(D.pair.word); const why = val(D.pair.wordWhy);
-      let s = 260; font(700, s); while (ctx.measureText(word).width > maxW && s > 90) { s -= 10; font(700, s); }
-      const f = ctx.measureText(word).width <= maxW ? { size: s, lines: [word] } : fit(word, maxW, 2, [90, 80, 70], 700);
-      const wh = f.lines.length * f.size * 1.1;
+      let s = 280; font(700, s); while (ctx.measureText(word).width > maxW - 40 && s > 90) { s -= 10; font(700, s); }
+      const f = ctx.measureText(word).width <= maxW - 40 ? { size: s, lines: [word] } : fit(word, maxW - 40, 2, [96, 86, 76], 700);
+      const lh = f.size * 1.1; const wh = f.lines.length * lh;
+      const depth = Math.max(4, Math.round(f.size / 22)); const deep = mix(KEY, BG, 0.45);
+      const whyLs = why ? centerLines(why, 36, 4) : []; const whyH = whyLs.length ? whyLs.length * 56 + 70 : 0;
       stack([
-        { hh: wh, gap: 0, draw: (y) => layer(E(0.3, 0.8), () => f.lines.forEach((l, i) => duo(l, W / 2, y + f.size * (0.9 + i * 1.1), f.size, 'center', f.size / 40, E(0.3, 1.2)))) },
-        { hh: why ? 2 : 0, gap: 90, draw: (y) => layer(E(0.8), () => rule(W / 2 - 60, y, 120, 0.4)) },
-        { ...centerPara(why, 36, 56, 4, 1.0), gap: 70 },
+        { hh: wh + 120, gap: 0, draw: (y) => {
+          const cy = y + 60 + wh / 2;
+          /* 단어 뒤로 픽셀이 사방으로 퍼져 나가는 빛줄기 */
+          const g = 12; const er = E(0.15, 1.1); const R0 = Math.max(f.size * 0.75, 160);
+          for (let r = 0; r < 24; r++) {
+            const ang = (r / 24) * Math.PI * 2 + (r % 2 ? 0.07 : 0); const len = (r % 3 === 0 ? 11 : r % 3 === 1 ? 7 : 5);
+            for (let j = 0; j < len; j++) {
+              const pj = j / len; if (pj > er) break;
+              const rr = R0 + j * 34; const x = Math.round((W / 2 + Math.cos(ang) * rr * 1.25) / g) * g; const yy = Math.round((cy + Math.sin(ang) * rr) / g) * g;
+              const sz = j < 2 ? 12 : j < 5 ? 10 : 8; ctx.globalAlpha = (1 - pj) * 0.55 * Math.min(1, (er - pj) * 6 + 0.2);
+              ctx.fillStyle = j % 4 === 0 ? KEY_SOFT : KEY; ctx.fillRect(x - sz / 2, yy - sz / 2, sz, sz);
+            }
+          }
+          ctx.globalAlpha = 1;
+          /* 글자마다 튀어 오르며 내려앉는 입체 글자 */
+          f.lines.forEach((l, li) => {
+            font(700, f.size); const chars = [...l]; const ws = chars.map((c) => ctx.measureText(c).width);
+            let x = W / 2 - ws.reduce((a, b) => a + b, 0) / 2 - depth / 2; const by = cy - wh / 2 + (li + 0.86) * lh;
+            chars.forEach((c, i) => {
+              const k = li * 4 + i; const e = E(0.35 + k * 0.12, 0.55); const cx = x + ws[i] / 2; x += ws[i];
+              pop(e, cx, by - f.size * 0.4, () => {
+                font(700, f.size); const dd = Math.round(depth * Math.min(1, e * 1.4));
+                for (let d = dd; d >= 1; d--) txt(c, cx - ws[i] / 2 + d, by + d, d === dd ? KEY : deep, 'left');
+                txt(c, cx - ws[i] / 2, by, '#fff6fb', 'left');
+              }, 0.2);
+            });
+          });
+        } },
+        { hh: whyH, gap: 50, draw: (y) => {
+          const bw = Math.min(maxW, Math.max(...whyLs.map((l) => (font(400, 36), ctx.measureText(l).width))) + 120); const bx = W / 2 - bw / 2;
+          const e = E(1.0, 0.6); const c = 26; const t2 = 6;
+          layer(e, () => {
+            ctx.fillStyle = KEY;
+            [[bx, y, 1, 1], [bx + bw, y, -1, 1], [bx, y + whyH, 1, -1], [bx + bw, y + whyH, -1, -1]].forEach(([x0, y0, sx, sy]) => {
+              ctx.fillRect(sx > 0 ? x0 : x0 - c, sy > 0 ? y0 : y0 - t2, c, t2); ctx.fillRect(sx > 0 ? x0 : x0 - t2, sy > 0 ? y0 : y0 - c, t2, c);
+            });
+            font(400, 36); whyLs.forEach((l, i) => txt(l, W / 2, y + 35 + 36 + i * 56, '#ffffff', 'center'));
+          }, 0, 14);
+        } },
       ]);
     }
 
@@ -598,7 +631,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       const ry = 1040; const rh = (H - 200 - ry) / pts.length;
       pts.forEach((p, i) => layer(E(1.5 + i * 0.12), () => {
         const y = ry + i * rh; rule(M, y, maxW, 0.12);
-        dot(M, y + 56, pc(i), 16);
+        font(400, 20, F_MONO); dot(M, y + 56, pc(i), 16);
         eyebrow(val(p.q) || `${i + 1}분기`, M + 32, y + 56, 'left', soft(pc(i)), 20);
         para(val(p.event) || '—', M + 180, y + 58, maxW - 180, 32, val(p.event) ? '#ffffff' : DIM, 2, 46);
       }));
@@ -687,22 +720,31 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
     /* ---------- 호칭 변천사 ---------- */
     else if (key === 'names') {
-      bg(A); topline(); head('SCENE · NAMES', '호칭 변천사');
+      bg(KEY); topline(); head('SCENE · NAMES', '호칭 변천사');
       const N = D.names; const steps = N.steps.filter((x) => val(x.name)).slice(0, 5);
-      const sh = 140; const blocks = [];
-      blocks.push({ hh: steps.length * sh - 40, gap: 0, draw: (y) => {
-        steps.forEach((s, i) => layer(E(0.3 + i * 0.25), () => {
-          const yy = y + i * sh; const c = whoColor(s.who); const last = i === steps.length - 1;
-          if (!last) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(M + 13, yy + 36, 4, sh - 36); }
-          ctx.fillStyle = c; ctx.fillRect(M, yy + 2, 30, 30);
-          font(700, last ? 72 : 58); txt(ellipsize(val(s.name), maxW - 70), M + 70, yy + 40, last ? '#ffffff' : 'rgba(255,255,255,.8)');
-          const pr = val(s.who).split('→'); const who = pr.length === 2 ? `${whoName(pr[0])} → ${whoName(pr[1])}` : '';
-          const meta = [who, val(s.when)].filter(Boolean).join('  ·  ');
-          if (meta) { font(400, 20, F_MONO); eyebrow(ellipsize(meta, maxW - 72 - meta.length * 4), M + 72, yy + 88, 'left', DIM, 20); }
-        }));
-      } });
-      if (val(N.moment)) { const mh = 80 + paraH(N.moment, maxW - 72, 32, 3, 46) + 26; blocks.push({ hh: mh, gap: 90, draw: (y) => layer(E(1.6), () => { box(M, y, maxW, mh, '결정적 순간', KEY); para(val(N.moment), M + 36, y + 104, maxW - 72, 32, '#ffffff', 3, 46); }) }); }
-      if (val(N.inner)) { const ih = 80 + paraH(N.inner, maxW - 72, 32, 3, 46) + 26; blocks.push({ hh: ih, gap: 30, draw: (y) => layer(E(1.9), () => { box(M, y, maxW, ih, '속마음 · 말로는 못 한 것', KEY_SOFT, { dashed: true }); para(val(N.inner), M + 36, y + 104, maxW - 72, 32, '#ffffff', 3, 46); }) }); }
+      /* 부른 방향끼리 묶습니다: "유노 → 데인" 아래에 유노가 데인을 부른 이름들 */
+      const dirOf = (w) => { const u = val(w).toUpperCase().replace(/\s/g, ''); return u.startsWith('NPC') ? 'npc' : u.startsWith('PC') ? 'pc' : ''; };
+      const groups = []; steps.forEach((st) => { const d = dirOf(st.who) || 'pc'; let g = groups.find((x) => x.d === d); if (!g) groups.push(g = { d, list: [] }); g.list.push(st); });
+      const sh = 112; const blocks = []; let k0 = 0;
+      groups.forEach((g, gi) => {
+        const from = g.d === 'npc' ? n.npc : n.pc; const to = g.d === 'npc' ? n.pc : n.npc; const base = k0; k0 += g.list.length;
+        blocks.push({ hh: 70 + g.list.length * sh - 30, gap: gi ? 60 : 0, draw: (y) => {
+          layer(E(0.25 + base * 0.2), () => { font(700, 30); const t1 = `${from}  →  ${to}`; txt(ellipsize(t1, maxW - 200), M, y + 30, KEY_SOFT); font(400, 22); txt('부른 이름', M + Math.min(maxW - 200, (font(700, 30), ctx.measureText(t1).width)) + 18, y + 29, DIM); }, 0, 0);
+          g.list.forEach((st, i) => layer(E(0.4 + (base + i) * 0.22), () => {
+            const yy = y + 70 + i * sh; const last = i === g.list.length - 1;
+            if (!last) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(M + 11, yy + 30, 4, sh - 30); }
+            font(700, last ? 64 : 52); const by = yy + (last ? 50 : 44);
+            dot(M, by, last ? KEY : 'rgba(255,255,255,.35)', 26);
+            const nm = ellipsize(val(st.name), maxW - 60 - 260); txt(nm, M + 60, by, last ? '#ffffff' : 'rgba(255,255,255,.78)');
+            if (val(st.when)) { const nw = ctx.measureText(nm).width; font(400, 22, F_MONO); txt(ellipsize(val(st.when), maxW - 60 - nw - 30), M + 60 + nw + 26, by - 4, DIM); }
+          }));
+        } });
+      });
+      if (val(N.moment)) { const mh = 80 + paraH(N.moment, maxW - 72, 32, 3, 46) + 26; blocks.push({ hh: mh, gap: 80, draw: (y) => layer(E(1.6), () => { box(M, y, maxW, mh, '결정적 순간', KEY); para(val(N.moment), M + 36, y + 104, maxW - 72, 32, '#ffffff', 3, 46); }) }); }
+      if (val(N.inner)) {
+        const who = dirOf(N.innerWho); const lab = who ? `${who === 'npc' ? n.npc : n.pc}의 속마음` : '속마음';
+        const ih = 80 + paraH(N.inner, maxW - 72, 32, 3, 46) + 26; blocks.push({ hh: ih, gap: 30, draw: (y) => layer(E(1.9), () => { box(M, y, maxW, ih, lab, KEY_SOFT, { dashed: true }); para(val(N.inner), M + 36, y + 104, maxW - 72, 32, '#ffffff', 3, 46); }) });
+      }
       stack(blocks);
     }
 
@@ -714,7 +756,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         if (!val(a) && !val(b)) return; const c = w === 'pc' ? A : B;
         const ch = 104 + Math.max(paraH(a || '—', cw - 64, 30, 5, 44), paraH(b || '—', cw - 64, 32, 5, 46, 700)) + 30;
         blocks.push({ hh: 56 + ch, gap: blocks.length ? 90 : 0, draw: (y) => layer(E(0.3 + k * 0.6), () => {
-          dot(M, y + 24, c); font(700, 28); txt(ellipsize(lab, maxW - 30), M + 26, y + 28, soft(c));
+          font(700, 28); dot(M, y + 28, c); txt(ellipsize(lab, maxW - 30), M + 26, y + 28, soft(c));
           box(M, y + 56, cw, ch, '처음', 'rgba(255,255,255,.22)'); para(val(a) || '—', M + 32, y + 56 + 104, cw - 64, 30, MUTED, 5, 44);
           box(M + cw + 30, y + 56, cw, ch, '지금', c); para(val(b) || '—', M + cw + 62, y + 56 + 104, cw - 64, 32, '#ffffff', 5, 46, 700);
           ctx.fillStyle = BG; ctx.fillRect(W / 2 - 24, y + 56 + ch / 2 - 22, 48, 44); font(700, 34); txt('→', W / 2, y + 56 + ch / 2 + 12, KEY, 'center');
@@ -723,37 +765,29 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       stack(blocks);
     }
 
-    /* ---------- 올해의 칭호 ---------- */
+    /* ---------- 올해의 칭호: 한 사람씩 받는 상 ---------- */
     else if (key === 'title') {
-      bg(mix(A, B, 0.5)); topline(); head('PAIR OF THE YEAR', '올해의 칭호');
-      const name = val(D.title.name); const why = val(D.title.why);
-      const f = fit(name, maxW, 4, [124, 112, 100, 92, 84, 76, 68], 700); const lh = Math.round(f.size * 1.18);
-      const whyLs = why ? (font(400, 32), lines(why, maxW, 4)) : [];
-      stack([
-        { hh: 64, gap: 0, draw: (y) => {
-          ctx.fillStyle = KEY; ctx.fillRect(M, y, maxW * E(0.2, 0.7), 6);
-          layer(E(0.4), () => { eyebrow(`${YEAR} PAIR AWARD`, M, y + 54); eyebrow('NO.01', W - M, y + 54, 'right', DIM); }, 0, 0);
-        } },
-        { hh: f.lines.length * lh, gap: 56, draw: (y) => {
-          f.lines.forEach((l, i) => layer(E(0.6 + i * 0.16, 0.6), () => {
-            font(700, f.size); const by = y + (i + 0.86) * lh;
-            const last = i === f.lines.length - 1; const m = last && /페어$/.test(l);
-            const head = m ? l.slice(0, -2) : l;
-            txt(head, M, by, '#ffffff');
-            if (m) txt('페어', M + ctx.measureText(head).width, by, KEY);
+      bg(KEY); topline(); head('AWARDS OF THE YEAR', '올해의 칭호');
+      const T = D.title; const blocks = [];
+      [['pc', T.pc, T.pcWhy, n.pc], ['npc', T.npc, T.npcWhy, n.npc]].forEach(([w, name, why, who]) => {
+        if (!val(name)) return; const k = blocks.length; const d0 = 0.2 + k * 1.0;
+        const f = fit(val(name), maxW, 3, [104, 96, 88, 80, 72, 64], 700); const lh = Math.round(f.size * 1.18);
+        const whyLs = val(why) ? (font(400, 30), lines(val(why), maxW, 3)) : [];
+        const hh = 64 + 40 + f.lines.length * lh + (whyLs.length ? 40 + whyLs.length * 46 : 0);
+        blocks.push({ hh, gap: k ? 110 : 0, draw: (y) => {
+          ctx.fillStyle = KEY; ctx.fillRect(M, y, maxW * E(d0, 0.7), 6);
+          layer(E(d0 + 0.2), () => {
+            eyebrow(`AWARD NO.0${k + 1}`, M, y + 52); font(700, 30); txt(ellipsize(who, maxW - 340), W - M, y + 54, '#ffffff', 'right');
+            const tw = ctx.measureText(ellipsize(who, maxW - 340)).width; eyebrow('TO', W - M - tw - 20, y + 52, 'right', DIM, 20);
+          }, 0, 0);
+          f.lines.forEach((l, i) => layer(E(d0 + 0.4 + i * 0.14, 0.6), () => {
+            font(700, f.size); const by = y + 104 + (i + 0.86) * lh; const last = i === f.lines.length - 1; const m = last && /상$/.test(l);
+            const hd = m ? l.slice(0, -1) : l; txt(hd, M, by, '#ffffff'); if (m) txt('상', M + ctx.measureText(hd).width, by, KEY);
           }, 0, 30));
-        } },
-        { hh: 2, gap: 70, draw: (y) => layer(E(1.2), () => rule(M, y, maxW, 0.2), 0, 0) },
-        { hh: 44, gap: 44, draw: (y) => layer(E(1.35), () => {
-          eyebrow('WINNER', M, y + 32, 'left', KEY, 20);
-          let x = M + 150; font(700, 32); dot(x, y + 30, A, 18); x += 30; txt(n.pc, x, y + 34, '#ffffff'); x += ctx.measureText(n.pc).width + 20;
-          font(400, 28); txt('×', x, y + 32, DIM); x += 40; dot(x, y + 30, B, 18); x += 30; font(700, 32); txt(ellipsize(n.npc, W - M - x), x, y + 34, '#ffffff');
-        }) },
-        { hh: whyLs.length ? 54 + whyLs.length * 50 : 0, gap: 40, draw: (y) => layer(E(1.55), () => {
-          eyebrow('WHY', M, y + 22, 'left', KEY, 20);
-          font(400, 32); whyLs.forEach((l, i) => txt(l, M, y + 54 + 32 + i * 50, MUTED));
-        }) },
-      ]);
+          if (whyLs.length) layer(E(d0 + 0.8), () => { font(400, 30); whyLs.forEach((l, i) => txt(l, M, y + 104 + f.lines.length * lh + 40 + 30 + i * 46, MUTED)); });
+        } });
+      });
+      stack(blocks);
     }
 
     /* ---------- 한 줄 처방 · 예고편 ---------- */
@@ -780,7 +814,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       ]);
     }
 
-    bottomline(); vignette();
+    vignette();
     ctx.restore();
   }
 
@@ -797,7 +831,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
       case 'soothe': return `가장 잘 달랜 순간: ${D.soothe.title}. ${D.soothe.before} ${D.soothe.action} ${D.soothe.after}`;
       case 'names': return '호칭 변천사: ' + D.names.steps.map((x) => x.name).join(', ') + '. ' + D.names.moment;
       case 'impression': return `첫인상과 지금. ${n.pc}의 눈에 비친 ${n.npc}: ${D.impression.pcFirst}, 지금은 ${D.impression.pcNow}. ${n.npc}의 눈에 비친 ${n.pc}: ${D.impression.npcFirst}, 지금은 ${D.impression.npcNow}.`;
-      case 'title': return `올해의 칭호: ${D.title.name}. ${D.title.why}`;
+      case 'title': return `올해의 칭호. ${n.pc}: ${D.title.pc}. ${D.title.pcWhy} ${n.npc}: ${D.title.npc}. ${D.title.npcWhy}`;
       default: return `한 줄 처방, 최종 판정: ${D.rx.line}. ${D.rx.trailer}`;
     }
   }
@@ -875,9 +909,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     $('#btn-page-next').addEventListener('click', () => goPage(deck.idx + 1));
     $('#btn-save').addEventListener('click', () => savePages([deck.idx]));
     $('#btn-save-all').addEventListener('click', () => savePages(deck.list.map((_, k) => k)));
-    $('#btn-copy').addEventListener('click', async () => toast((await copyText(reportText())) ? '결과를 복사했어요' : '복사에 실패했어요'));
     $('#btn-edit').addEventListener('click', () => show('make'));
-    $('#btn-reset').addEventListener('click', resetAll);
     document.addEventListener('keydown', (e) => {
       if (!el.classList.contains('active') || e.target.closest('input, textarea')) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { if (e.target.closest('button')) return; e.preventDefault(); goPage(deck.idx + 1); }
@@ -889,7 +921,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
   function allText() {
     const flat = (o) => (o == null ? '' : typeof o === 'object' ? Object.values(o).map(flat).join('') : String(o));
-    return flat(state.data) + PAGE_DEFS.map((p) => p.name).join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×%/·→—…“”°▸?!:.,-–두 사람의 연말 페어 리캡 결정적 순간 속마음 말로는 못 한 것 처음 지금 눈에 비친 복용법 님께 최종 판정 빈도 그래서 분기 무승부';
+    return flat(state.data) + PAGE_DEFS.map((p) => p.name).join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×%/·→—…“”°▸?!:.,-–두 사람의 연말 페어 리캡 결정적 순간 속마음 처음 지금 눈에 비친 복용법 님께 최종 판정 빈도 그래서 분기 무승부';
   }
   async function loadFonts() {
     if (!(document.fonts && document.fonts.load)) return;
@@ -937,22 +969,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     state = blankState(); restored = false;
     try { localStorage.removeItem(STORE_KEY); } catch (e) { /* noop */ }
     applyColors(); buildMake(); $('#paste').value = ''; $('#resume-note').hidden = true; show('intro');
-  }
-
-  function reportText() {
-    const D = state.data; const n = names(); const v = (x) => val(x) || '—';
-    const out = [`✦ ${YEAR} 페어 리캡 | ${n.pc} × ${n.npc}`, ''];
-    if (val(D.pair.word)) out.push(`올해를 한 단어로: ${D.pair.word} — ${v(D.pair.wordWhy)}`, '');
-    if (D.temp.some((x) => val(x.event))) out.push('관계 온도', ...D.temp.map((x) => `· ${x.q} ${str(x.value)}° ${v(x.event)}`), '');
-    if (val(D.quotes.pc.line) || val(D.quotes.npc.line)) out.push('올해의 대사', `· ${n.pc}: "${v(D.quotes.pc.line)}"`, `· ${n.npc}: "${v(D.quotes.npc.line)}"`, '');
-    if (D.stats.some((x) => val(x.label))) out.push('숫자로 본 올해', ...D.stats.filter((x) => val(x.label)).map((x) => `· ${x.label}: ${x.value}${x.unit} (${v(x.note)})`), '');
-    if (val(D.fight.topic)) out.push(`가장 많이 싸운 주제: ${D.fight.topic}`, `· ${n.pc}: ${v(D.fight.pc)}`, `· ${n.npc}: ${v(D.fight.npc)}`, '');
-    if (val(D.soothe.title) || val(D.soothe.action)) out.push(`가장 잘 달랜 순간: ${v(D.soothe.title)}`, `· ${v(D.soothe.before)} → ${v(D.soothe.action)} → ${v(D.soothe.after)}`, '');
-    if (D.names.steps.length) out.push(`호칭 변천사: ${D.names.steps.map((x) => x.name).join(' → ')}`, `· ${v(D.names.moment)}`, '');
-    if (val(D.impression.pcNow) || val(D.impression.npcNow)) out.push('첫인상과 지금', `· ${n.pc}→${n.npc}: ${v(D.impression.pcFirst)} → ${v(D.impression.pcNow)}`, `· ${n.npc}→${n.pc}: ${v(D.impression.npcFirst)} → ${v(D.impression.npcNow)}`, '');
-    if (val(D.title.name)) out.push(`올해의 칭호: ${D.title.name}`, '');
-    if (val(D.rx.line)) out.push(`℞ 한 줄 처방 (최종 판정): ${D.rx.line}`, `· 복용법: ${v(D.rx.dose)}`, `· ${YEAR + 1} 예고: ${v(D.rx.trailer)}`);
-    return out.join('\n').trim();
   }
 
   /* ---------------------------------------------------------
