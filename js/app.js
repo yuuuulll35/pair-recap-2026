@@ -68,7 +68,7 @@
   const CHAT_LIMIT = 1500;
   /* 매 단계가 바로 JSON을 답하게 합니다. "준비됨" 같은 짧은 답은 플랫폼이 비정상 응답으로 막을 수 있어서
      설정만 받는 단계를 따로 두지 않고, 같은 기준을 각 프롬프트 앞에 짧게 넣습니다. */
-  const RULES = `기존 롤플레잉 잠시 중단. AI가 출력. 올해 두 사람의 연말 리캡용 데이터를 만든다. PC = 유저 쪽 인물, NPC = AI가 연기하는 인물.
+  const RULES = `기존 롤플레잉 잠시 중단. AI가 출력. 올해 두 사람의 연애 결산(Love Recap)용 데이터를 만든다. PC = 유저 쪽 인물, NPC = AI가 연기하는 인물.
 기준: 기존 설정, 성격, 말투, 관계성, 서사, 캐릭터 정보, 유저노트, 로어북, 지금까지 RP에서 쌓인 사건과 감정을 종합한다. 부족한 부분은 두 사람의 성격과 관계에 맞게 추정하고, 맥락에 없는 큰 사건은 지어내지 않는다. 필요하면 PC 대사도 만들어도 된다.
 출력: 설명 없이 아래 JSON 하나만 코드 블록으로. 키 이름은 그대로, 모르는 값은 "". 값 안에서 대사를 인용할 때는 큰따옴표 대신 ‘ ’를 쓴다. 지정한 길이를 지켜 잘리지 않게 한다.`;
   const PROMPTS = [
@@ -533,9 +533,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         duo(String(YEAR), M - 6, 640, s, 'left', s / 40, E(0.1, 1.2));
       });
       layer(E(0.35), () => { font(700, 92); spaced(6, () => txt('LOVE RECAP', M, 770, '#ffffff')); });
+      layer(E(0.5), () => { font(400, 38); txt('두 사람의 연애 결산', M, 850, MUTED); });
       layer(E(0.65), () => {
-        font(700, 44); let x = M; dot(x, 890, A, 20); x += 36; txt(n.pc, x, 890, '#ffffff'); x += ctx.measureText(n.pc).width + 26;
-        font(400, 38); txt('×', x, 888, DIM); x += 50; dot(x, 890, B, 20); x += 36; font(700, 44); txt(n.npc, x, 890, '#ffffff');
+        font(700, 44); let x = M; dot(x, 980, A, 20); x += 36; txt(n.pc, x, 980, '#ffffff'); x += ctx.measureText(n.pc).width + 26;
+        font(400, 38); txt('×', x, 978, DIM); x += 50; dot(x, 980, B, 20); x += 36; font(700, 44); txt(n.npc, x, 980, '#ffffff');
       });
       const list = pages().slice(1); const ly = 1180; const rh = Math.min(64, 560 / Math.max(1, list.length));
       if (list.length) layer(E(0.9), () => { eyebrow('CONTENTS', M, ly - 40); rule(M, ly - 16, maxW, 0.22); }, 0, 0);
@@ -921,7 +922,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
   function allText() {
     const flat = (o) => (o == null ? '' : typeof o === 'object' ? Object.values(o).map(flat).join('') : String(o));
-    return flat(state.data) + PAGE_DEFS.map((p) => p.name).join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×%/·→—…“”°▸?!:.,-–결정적 순간 속마음 처음 지금 눈에 비친 복용법 님께 최종 판정 빈도 그래서 분기 무승부';
+    return flat(state.data) + PAGE_DEFS.map((p) => p.name).join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×%/·→—…“”°▸?!:.,-–두 사람의 연애 결산 결정적 순간 속마음 처음 지금 눈에 비친 복용법 님께 최종 판정 빈도 그래서 분기 무승부';
   }
   async function loadFonts() {
     if (!(document.fonts && document.fonts.load)) return;
