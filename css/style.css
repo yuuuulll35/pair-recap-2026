@@ -240,19 +240,14 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .deck-count b { font-weight: 400; font-size: 18px; line-height: 1; }
 .deck-count > span:not(.deck-name) { font-size: 12px; color: var(--dim); }
 .deck-name { font-family: var(--px); font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; margin-left: 3px; border-left: 1px solid var(--line2); }
-.save-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 4px; border: 1px solid var(--line2); color: #fff; font-family: var(--px); font-size: 12.5px; font-weight: 700; }
-.save-btn:hover { border-color: var(--key-soft); }
-.deck-actions { display: flex; flex: none; gap: 8px; }
+.deck-home { width: 40px; height: 40px; display: grid; place-items: center; }
 .stage { position: relative; z-index: 2; flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px 16px; }
 #sheet { display: block; border-radius: 6px; box-shadow: 0 0 0 1px var(--line2), 0 30px 80px -30px color-mix(in srgb, var(--key) 45%, transparent); touch-action: pan-y; }
-.deck-end { position: relative; z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; padding: 0 16px; transition: opacity 0.3s; }
-.link-btn { font-size: 13px; color: var(--muted); padding: 6px 2px; text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 4px; }
-.link-btn:hover { color: #fff; text-decoration-color: var(--key-soft); }
 .deck-nav { position: relative; z-index: 6; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px 16px calc(14px + var(--safe-b)); transition: opacity 0.3s; }
 .deck-nav .icon-btn { width: 56px; height: 56px; font-size: 20px; }
 .deck-nav .icon-btn[disabled] { opacity: 0.25; pointer-events: none; }
 .deck-nav .btn.big { min-width: min(220px, 56vw); }
-#deck.clean .deck-top, #deck.clean .deck-nav, #deck.clean .deck-end { opacity: 0; pointer-events: none; }
+#deck.clean .deck-top, #deck.clean .deck-nav { opacity: 0; pointer-events: none; }
 
 /* ---------- 토스트 ---------- */
 #toast {

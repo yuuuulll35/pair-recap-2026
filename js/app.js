@@ -367,7 +367,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
   /* ---------------------------------------------------------
      리캡 — 모든 장은 1080×1920 캔버스에 직접 그립니다.
-     화면의 리캡도 같은 함수로 그리므로 저장 이미지와 똑같습니다.
+     화면이 작아도 같은 비율로 줄여 보여 줍니다.
      --------------------------------------------------------- */
   const PW = 1080; const PH = 1920;
   const F_SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
@@ -891,7 +891,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     const segs = $('#segs'); segs.textContent = '';
     deck.list.forEach((p, k) => segs.append(h('li', {}, h('button', { type: 'button', class: 'seg', 'aria-label': (k + 1) + '번째 장: ' + p.name, title: p.name, onclick: () => goPage(k) }))));
     $('#deck-total').textContent = '/ ' + String(deck.list.length).padStart(2, '0');
-    $('#btn-save-all').firstElementChild.textContent = `전체 ${deck.list.length}장 저장`;
   }
 
   function goPage(i) {
@@ -905,7 +904,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     $('#deck-now').textContent = String(deck.idx + 1).padStart(2, '0');
     $('#deck-name').textContent = deck.list[deck.idx].name;
     $('#btn-page-prev').disabled = deck.idx === 0;
-    $('#btn-page-next').hidden = last; $('#btn-save-all').hidden = !last; $('#deck-end').hidden = !last;
+    $('#btn-page-next').hidden = last; $('#btn-edit').hidden = !last;
     $('#btn-page-next').firstElementChild.textContent = deck.idx === 0 ? '시작하기' : deck.idx === N - 2 ? '마지막 장 보기' : '다음';
     if (last && N > 1) setTimeout(() => { if ($('#deck').classList.contains('active') && deck.idx === N - 1) confetti(); }, reduced ? 0 : 1500);
     $('#sheet').setAttribute('aria-label', pageText(deck.list[deck.idx].k));
@@ -932,8 +931,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     el.addEventListener('pointercancel', () => { down = null; });
     $('#btn-page-prev').addEventListener('click', () => goPage(deck.idx - 1));
     $('#btn-page-next').addEventListener('click', () => goPage(deck.idx + 1));
-    $('#btn-save').addEventListener('click', () => savePages([deck.idx]));
-    $('#btn-save-all').addEventListener('click', () => savePages(deck.list.map((_, k) => k)));
     /* 다시 만들기: 넣은 내용을 비우고 만들기 화면으로(내 기록이면 한 번 더 눌러 확인) */
     $('#btn-edit').addEventListener('click', () => {
       if (!sampleBackup && !twice('remake', '한 번 더 누르면 넣은 내용을 지우고 처음부터 만들어요')) return;
@@ -956,34 +953,6 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     if (!(document.fonts && document.fonts.load)) return;
     const text = allText();
     await Promise.all([`400 40px ${F_PX}`, `700 40px ${F_PX}`, `400 40px ${F_MONO}`].map((f) => document.fonts.load(f, text).catch(() => null)));
-  }
-
-  function pageBlob(i) {
-    const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
-    paintPage(cv.getContext('2d'), deck.list[i].k, null, i, deck.list.length);
-    return new Promise((res) => cv.toBlob(res, 'image/png'));
-  }
-  async function savePages(list) {
-    toast(list.length > 1 ? `${list.length}장을 만드는 중…` : '이미지를 만드는 중…');
-    try {
-      await loadFonts();
-      const files = [];
-      for (const i of list) {
-        const blob = await pageBlob(i); if (!blob) throw new Error('blob');
-        files.push(new File([blob], `love-recap-${YEAR}-${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
-      }
-      const touch = matchMedia('(pointer: coarse)').matches;
-      if (touch && navigator.canShare && navigator.canShare({ files })) {
-        try { await navigator.share({ files, title: `${YEAR} Love Recap` }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      for (const f of files) {
-        const url = URL.createObjectURL(f);
-        const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        if (files.length > 1) await new Promise((r) => setTimeout(r, 350));
-      }
-      toast(files.length > 1 ? `${files.length}장을 저장했어요` : '이 장을 저장했어요');
-    } catch (e) { toast('이미지를 만들지 못했어요. 다시 시도해 주세요'); }
   }
 
   /* 확인창 대신 같은 버튼을 한 번 더 누르게 합니다(확인창이 막힌 환경 대비) */
