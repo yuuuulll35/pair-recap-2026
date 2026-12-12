@@ -22,10 +22,8 @@
   <main id="app">
     <!-- 1. 인트로: 부팅 화면 -->
     <section id="intro" class="screen active" aria-labelledby="intro-title">
-      <div class="os-bar" aria-hidden="true">
-        <span class="hearts"><i class="px-heart"></i><i class="px-heart"></i><i class="px-heart"></i></span>
-        <span>UNLIMITED</span><span class="sp"></span><span>PAIR.OS <span data-year>2026</span></span>
-        <span class="batt"><i></i><i></i><i></i></span>
+      <div class="menubar" aria-hidden="true">
+        <b><i class="px-heart"></i>PAIR.OS</b><span>파일</span><span>기록</span><span>보기</span><span class="m-x">도움말</span><span class="sp"></span><span id="clock">12.31 23:59</span>
       </div>
       <div class="float-chips" aria-hidden="true">
         <span class="sticker s1">⚡ 가장 많이 싸운 주제</span>
@@ -34,17 +32,17 @@
         <span class="sticker s4">💌 호칭이 바뀐 순간</span>
       </div>
       <div class="intro-body">
-        <p class="eyebrow">※ HELLO AND WELCOME ※</p>
+        <p class="eyebrow">C:\PAIR\RECAP_<span data-year>2026</span>&gt;<i class="cursor"></i></p>
         <h1 id="intro-title" class="hero-title">
           <span class="t-year" data-year>2026</span>
           <span class="t-en">PAIR RECAP</span>
           <span class="t-ko">두 사람의 연말 페어 리캡</span>
         </h1>
-        <div class="sparks" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="rings" aria-hidden="true"><i></i><i></i><b class="px-heart"></b></div>
         <p class="hero-sub">싸우고, 달래고, 챙기고, 부르는 이름이 달라지기까지.<br />올해 두 사람의 로그를 네 장면으로 결산해요.</p>
-        <div class="love-load" aria-hidden="true">
-          <span class="ll-label">LOVE LOADING <b id="ll-pct">0%</b></span>
-          <div class="ll-bar" id="ll-bar"></div>
+        <div class="sync" aria-hidden="true">
+          <span class="sync-label">SYNC <span>PC × NPC</span> <b id="sync-pct">0%</b></span>
+          <div class="sync-bar" id="sync-bar"></div>
         </div>
         <div class="intro-actions">
           <button class="btn primary big" id="btn-start" type="button"><span>리캡 만들기</span></button>

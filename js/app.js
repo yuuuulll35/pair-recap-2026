@@ -331,6 +331,7 @@
   const PAGE_COUNT = CATS.length + 4;
   const PAGE_NAMES = ['부팅', ...CATS.map((c) => c.label), '올해의 페어 칭호', '연말 결산 보고서', '한 줄 처방'];
   const ANIM_END = 3.6;
+  const SHORT = ['싸운 주제', '달랜 순간', '챙겨준 날', '바뀐 호칭'];
 
   const val = (v) => (v && v.trim() ? v.trim() : '');
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -376,35 +377,6 @@
     ctx.closePath();
   }
 
-  /* 와이어프레임 지형 — 표지와 배경이 함께 씁니다 */
-  function terrain(ctx, W, top, bottom, t, o = {}) {
-    const color = o.color || KEY; const rows = o.rows || 22; const cols = o.cols || 30; const span = o.span || 10;
-    const zN = 1; const zF = 11; const camH = 1; const f = (bottom - top) * zN / camH; const fx = o.fx || W * 0.14;
-    const dz = (zF - zN) / rows; const travel = (t || 0) * (o.speed || 0.5); const off = travel % dz;
-    const hgt = (x, z) => {
-      const zw = z + travel; const side = Math.min(1, Math.pow(Math.abs(x) / span, 1.3) * 2.2);
-      const n = 0.5 + 0.28 * Math.sin(x * 0.9 + zw * 0.55) + 0.22 * Math.cos(zw * 0.37 - x * 0.45);
-      return (0.06 + side * 1.35) * n;
-    };
-    const P = (x, z) => [W / 2 + (x * fx) / z, top + ((camH - hgt(x, z)) * f) / z];
-    const xs = []; for (let i = 0; i <= cols; i++) xs.push(-span + (2 * span * i) / cols);
-    const zs = []; for (let k = 0; k <= rows; k++) { const z = zN + k * dz - off; if (z > 0.35) zs.push(z); }
-    const pass = (lw, a) => {
-      ctx.lineWidth = lw; ctx.lineJoin = 'round';
-      zs.forEach((z) => {
-        const fade = Math.pow(1 - (z - zN) / (zF - zN), 0.9);
-        ctx.strokeStyle = rgba(color, a * Math.max(0.08, fade)); ctx.beginPath();
-        xs.forEach((x, i) => { const [sx, sy] = P(x, z); if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); });
-        ctx.stroke();
-      });
-      const g = ctx.createLinearGradient(0, top - (bottom - top) * 0.25, 0, bottom); g.addColorStop(0, rgba(color, 0)); g.addColorStop(0.35, rgba(color, a * 0.35)); g.addColorStop(1, rgba(color, a));
-      ctx.strokeStyle = g;
-      xs.forEach((x) => { ctx.beginPath(); zs.forEach((z, k) => { const [sx, sy] = P(x, z); if (k) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); }); ctx.stroke(); });
-    };
-    if (o.glow !== false) pass((o.lw || 2) * 4, 0.12);
-    pass(o.lw || 2, o.alpha || 0.9);
-  }
-
   /* t: 장이 열린 뒤 흐른 시간(초). null이면 애니메이션이 끝난 완성 상태. */
   function paintPage(ctx, idx, t) {
     const n = names(); const d = derived();
@@ -445,97 +417,96 @@
       ctx.shadowColor = 'transparent'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(1, 1, 1, 1); ctx.restore();
     };
     const eyebrow = (str, x, y, align = 'left', color = KEY_SOFT, size = 26) => { font(700, size); spaced(6, () => glow(str, x + (align === 'center' ? 3 : 0), y, color, 14, align)); };
-    /* 3D로 밀어낸 네온 글자 */
-    const extrude = (str, x, y, size, depth, align = 'center') => {
-      font(700, size); const k = size / 52;
-      for (let i = depth; i >= 1; i--) txt(str, x + i * k, y + i * k, mix(KEY, '#1a0010', (i / depth) * 0.75), align);
-      ctx.save(); ctx.globalAlpha *= 0.55; txt(str, x - 5, y, '#7fe9ff', align); txt(str, x + 5, y, '#ff2e7e', align); ctx.restore();
-      glow(str, x, y, KEY, 46, align, '#ffd6ec');
+    /* 두 겹 글자: 두 사람의 색이 어긋나 겹쳤다가 맞물립니다 */
+    const duo = (str, x, y, size, align = 'center', gap = size / 22, e = 1) => {
+      font(700, size); const g = gap * (1 + (1 - e) * 5);
+      ctx.save(); ctx.globalAlpha *= 0.9; txt(str, x - g, y - g, A, align); txt(str, x + g, y + g, B, align); ctx.restore();
+      glow(str, x, y, KEY, size / 3, align, '#fff2f9');
     };
-    const glitch = (y0, hh, on) => {
-      if (!on) return; const r = rng(Math.floor(T * 24));
-      for (let i = 0; i < 5; i++) {
-        const sy = y0 + r() * hh; const sh = 6 + r() * 26; const dx = (r() - 0.5) * 70;
-        ctx.drawImage(ctx.canvas, 0, sy * ctx.getTransform().d, ctx.canvas.width, sh * ctx.getTransform().d, dx, sy, W, sh);
-      }
+    /* 두 사람의 고리: 겹친 자리에 하트 */
+    const rings = (cx, cy, r, d, e) => {
+      const lx = cx - d * e; const rx = cx + d * e;
+      ctx.save(); ctx.beginPath(); ctx.arc(lx, cy, r, 0, Math.PI * 2); ctx.clip(); ctx.beginPath(); ctx.arc(rx, cy, r, 0, Math.PI * 2); ctx.fillStyle = rgba(KEY, 0.28 * e); ctx.fill(); ctx.restore();
+      [[lx, A], [rx, B]].forEach(([x, c]) => {
+        ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 30; ctx.strokeStyle = c; ctx.lineWidth = 8; ctx.setLineDash([16, 8]); ctx.lineDashOffset = -T * 30;
+        ctx.beginPath(); ctx.arc(x, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+    };
+    const folder = (x, y, c, e) => {
+      ctx.save(); ctx.globalAlpha *= e;
+      ctx.fillStyle = rgba(c, 0.35); ctx.fillRect(x + 6, y + 6, 96, 74);
+      ctx.fillStyle = mix(c, '#000000', 0.25); ctx.fillRect(x, y, 40, 14);
+      ctx.fillStyle = c; ctx.fillRect(x, y + 10, 96, 64);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + 6, y + 18, 84, 4);
+      ctx.restore();
+    };
+    const lock = (x, y, c) => {
+      ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.strokeRect(x + 10, y, 28, 30);
+      ctx.fillStyle = c; ctx.fillRect(x, y + 24, 48, 38); ctx.fillStyle = BG; ctx.fillRect(x + 20, y + 36, 8, 14);
     };
 
-    /* 배경: 픽셀 격자, 네온 번짐, 먼지 같은 픽셀 무리, 주사선 */
+    /* 배경: 픽셀 격자, 네온 번짐, 흩어진 픽셀 */
     const bg = (seed, c2) => {
       const r = rng(seed);
       ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
-      blob(W * 0.5, -120, 1150, KEY, 0.34);
-      blob(W * (0.1 + r() * 0.8), H * (0.72 + r() * 0.2), 1000, c2, 0.26);
-      blob(W * (r() > 0.5 ? 0.95 : 0.05), H * 0.42, 700, '#8b3dff', 0.22);
-      ctx.fillStyle = rgba(KEY, 0.075);
+      blob(W * 0.5, -120, 1150, KEY, 0.32);
+      blob(W * (0.1 + r() * 0.8), H * (0.72 + r() * 0.2), 1000, c2, 0.24);
+      blob(W * (r() > 0.5 ? 0.95 : 0.05), H * 0.42, 700, '#8b3dff', 0.2);
+      ctx.fillStyle = rgba(KEY, 0.07);
       for (let x = 0; x <= W; x += 60) ctx.fillRect(x, 0, 2, H);
       for (let y = 0; y <= H; y += 60) ctx.fillRect(0, y, W, 2);
-      for (let c = 0; c < 6; c++) {
-        const cx = r() * W; const cy = 200 + r() * (H - 400); const col = [KEY, KEY_SOFT, c2, '#8b5cff'][c % 4];
-        for (let i = 0; i < 16; i++) {
-          const blink = 0.5 + 0.5 * Math.sin(T * (2 + r() * 3) + r() * 6.28);
-          ctx.fillStyle = rgba(col, (0.25 + r() * 0.5) * (0.4 + 0.6 * blink)); const s = 6 + Math.floor(r() * 2) * 6;
-          ctx.fillRect(Math.round((cx + (r() - 0.5) * 140) / 6) * 6, Math.round((cy + (r() - 0.5) * 90) / 6) * 6, s, s);
-        }
+      for (let i = 0; i < 46; i++) {
+        const x = Math.floor((r() * W) / 60) * 60 + 2; const y = Math.floor((r() * H) / 60) * 60 + 2; const col = [KEY, A, B][i % 3];
+        ctx.fillStyle = rgba(col, (0.08 + r() * 0.16) * (0.6 + 0.4 * Math.sin(T * 2 + i)));
+        ctx.fillRect(x, y, 58, 58);
       }
-      for (let i = 0; i < 12; i++) {
-        const y = r() * H; const x = r() * W; const w = 40 + r() * 220;
-        ctx.fillStyle = rgba(i % 3 ? KEY : '#8b5cff', 0.18 + r() * 0.3); ctx.fillRect(x, y, w, 4);
-      }
-      for (let i = 0; i < 40; i++) { const x = r() * W; const y = r() * H; ctx.fillStyle = `rgba(255,255,255,${(0.2 + r() * 0.5) * (0.5 + 0.5 * Math.sin(T * 3 + i))})`; ctx.fillRect(x, y, 4, 4); }
+      for (let i = 0; i < 36; i++) { const x = r() * W; const y = r() * H; ctx.fillStyle = `rgba(255,255,255,${(0.2 + r() * 0.5) * (0.5 + 0.5 * Math.sin(T * 3 + i))})`; ctx.fillRect(x, y, 4, 4); }
     };
     const scan = () => {
-      ctx.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 2);
-      const g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.3, W / 2, H * 0.45, H * 0.85); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
+      ctx.fillStyle = 'rgba(0,0,0,.14)'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 2);
+      const g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.3, W / 2, H * 0.45, H * 0.85); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     };
-    const statusBar = () => {
-      for (let i = 0; i < 3; i++) pxHeart(M + i * 46, 78, 5, KEY, 10);
-      font(400, 22); spaced(5, () => txt('UNLIMITED', M + 152, 104, KEY_SOFT));
-      const bx = W - M - 58; ctx.strokeStyle = KEY_SOFT; ctx.lineWidth = 3; ctx.strokeRect(bx, 80, 52, 28); ctx.fillStyle = KEY_SOFT; ctx.fillRect(bx + 52, 88, 5, 12);
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = KEY; ctx.fillRect(bx + 6 + i * 15, 86, 11, 16); }
-      font(400, 22); spaced(4, () => txt(`PAIR.OS ${YEAR}  ·  ${String(idx + 1).padStart(2, '0')}/${String(PAGE_COUNT).padStart(2, '0')}`, bx - 24, 104, KEY_SOFT, 'right'));
+    /* 위: 메뉴 막대 / 아래: 두 사람의 창이 떠 있는 작업 표시줄 */
+    const menubar = () => {
+      ctx.fillStyle = rgba(KEY, 0.16); ctx.fillRect(0, 56, W, 66); ctx.fillStyle = rgba(KEY, 0.6); ctx.fillRect(0, 122, W, 3);
+      pxHeart(M, 75, 4, KEY, 10); font(700, 26); txt('PAIR.OS', M + 44, 100, '#ffffff');
+      font(400, 24); let x = M + 190; ['파일', '기록', '보기', '도움말'].forEach((m) => { txt(m, x, 100, MUTED); x += ctx.measureText(m).width + 34; });
+      font(400, 24, F_MONO); txt(`12.31 23:59  ·  ${String(idx + 1).padStart(2, '0')}/${String(PAGE_COUNT).padStart(2, '0')}`, W - M, 100, KEY_SOFT, 'right');
     };
-    const barcode = (x, y, w, hh, seed) => {
-      const r = rng(seed); let cx = x; ctx.fillStyle = KEY_SOFT;
-      while (cx < x + w) { const bw = 2 + Math.floor(r() * 3) * 2; if (r() > 0.35) ctx.fillRect(cx, y, bw, hh); cx += bw + 3; }
+    const taskbar = () => {
+      const y = H - 132; const hh = 68;
+      ctx.fillStyle = rgba(KEY, 0.12); ctx.fillRect(0, y - 14, W, hh + 28); ctx.fillStyle = rgba(KEY, 0.6); ctx.fillRect(0, y - 14, W, 3);
+      prect(ctx, M - 20, y, 150, hh, 4); ctx.fillStyle = KEY; ctx.fill(); font(700, 26); txt('▶ 시작', M + 55, y + 44, INK, 'center');
+      const tw = 280; [[n.pc, A], [n.npc, B]].forEach(([nm, c], i) => {
+        const x = M + 150 + i * (tw + 16);
+        prect(ctx, x, y, tw, hh, 4); ctx.fillStyle = 'rgba(10,3,14,.85)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
+        pxHeart(x + 20, y + 22, 4, c, 8); font(700, 24); txt(ellipsize(nm + '.exe', tw - 80), x + 62, y + 43, '#ffffff');
+      });
+      font(700, 30, F_MONO); glow('♥', W - M + 4, y + 46, KEY, 14, 'right', KEY_SOFT);
     };
-    const footer = () => {
-      const y = H - 100;
-      pxHeart(M, y - 22, 4, A, 8); font(700, 26); let x = M + 40; txt(n.pc, x, y, '#fff'); x += ctx.measureText(n.pc).width + 14;
-      font(400, 24); txt('×', x, y - 1, DIM); x += 30; pxHeart(x, y - 22, 4, B, 8); font(700, 26); txt(n.npc, x + 40, y, '#fff');
-      font(400, 19, F_MONO); spaced(3, () => txt('SYSTEM STATUS: IN LOVE ♥', M, y + 40, DIM));
-      barcode(W - M - 210, y - 34, 210, 44, hash(n.pc + n.npc));
-      font(400, 19, F_MONO); spaced(3, () => txt('KEEP LOVING.EXE', W - M, y + 40, DIM, 'right'));
-    };
-    /* OS 창: 제목 막대 + 최소화·최대화·닫기 */
+    /* OS 창: 제목 막대 + 최소화·최대화·닫기. hidden이면 숨김 파일처럼 점선 */
     const winBox = (x, y, w, hh, title, c, o = {}) => {
-      ctx.fillStyle = rgba(c, 0.3); prect(ctx, x + 10, y + 10, w, hh, 6); ctx.fill();
+      if (!o.hidden) { ctx.fillStyle = rgba(c, 0.3); prect(ctx, x + 10, y + 10, w, hh, 6); ctx.fill(); }
       ctx.save(); ctx.shadowColor = rgba(c, 0.55); ctx.shadowBlur = 50; prect(ctx, x, y, w, hh, 6); ctx.fillStyle = BG; ctx.fill(); ctx.restore();
       prect(ctx, x, y, w, hh, 6); ctx.fillStyle = o.fill || PANEL; ctx.fill();
-      prect(ctx, x, y, w, hh, 6); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
-      ctx.save(); prect(ctx, x, y, w, hh, 6); ctx.clip(); ctx.fillStyle = c; ctx.fillRect(x, y, w, 54); ctx.restore();
-      const ink = inkOn(c); font(700, 24); spaced(2, () => txt(ellipsize(title, w - 190), x + 24, y + 36, ink));
+      ctx.save(); if (o.hidden) ctx.setLineDash([14, 10]); prect(ctx, x, y, w, hh, 6); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
+      ctx.save(); prect(ctx, x, y, w, hh, 6); ctx.clip(); ctx.fillStyle = o.hidden ? rgba(c, 0.22) : c; ctx.fillRect(x, y, w, 54); ctx.restore();
+      const ink = o.hidden ? soft(c) : inkOn(c); font(700, 24); spaced(2, () => txt(ellipsize(title, w - 190), x + 24, y + 36, ink));
       ['×', '□', '_'].forEach((g, i) => {
         const bx = x + w - 46 - i * 40; ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(bx, y + 13, 28, 28);
         font(700, 20); txt(g, bx + 14, y + 34, ink, 'center');
       });
       return y + 54;
     };
-    const pxButton = (x, y, w, hh, label, c, filled) => {
-      ctx.fillStyle = rgba(c, 0.4); prect(ctx, x + 7, y + 7, w, hh, 4); ctx.fill();
-      prect(ctx, x, y, w, hh, 4); ctx.fillStyle = filled ? c : BG; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
-      font(700, hh * 0.42); ctx.textBaseline = 'middle'; txt(label, x + w / 2, y + hh / 2 + 2, filled ? inkOn(c) : '#fff', 'center'); ctx.textBaseline = 'alphabetic';
-    };
-    /* 하트 로딩 바 */
-    const heartBar = (x, y, w, hh, ratio, c, count) => {
-      rrect(ctx, x - 12, y - 12, w + 24, hh + 24, (hh + 24) / 2); ctx.strokeStyle = rgba(c, 0.35); ctx.lineWidth = 2; ctx.stroke();
-      ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 26; rrect(ctx, x, y, w, hh, hh / 2); ctx.fillStyle = 'rgba(10,3,14,.9)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
-      const cell = Math.floor(Math.min((hh * 0.62) / 6, (w - hh) / count / 8.6)); const hw = cell * 7; const gap = (w - hh - hw * count) / (count - 1);
-      const on = Math.round(ratio * count);
+    /* 동기화 막대: 칸마다 PC 색에서 NPC 색으로 */
+    const syncBar = (x, y, w, hh, ratio, count, c1 = A, c2 = B) => {
+      prect(ctx, x, y, w, hh, 4); ctx.fillStyle = 'rgba(8,2,12,.9)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = rgba(KEY, 0.8); ctx.stroke();
+      const pad = 10; const gap = 6; const bw = (w - pad * 2 - gap * (count - 1)) / count; const on = Math.round(ratio * count);
       for (let i = 0; i < count; i++) {
-        const hx = x + hh / 2 + i * (hw + gap); const hy = y + (hh - cell * 6) / 2;
-        if (i < on) pxHeart(hx, hy, cell, soft(c), 14); else { ctx.save(); ctx.globalAlpha *= 0.2; pxHeart(hx, hy, cell, c); ctx.restore(); }
+        const c = mix(c1, c2, count > 1 ? i / (count - 1) : 0); const bx = x + pad + i * (bw + gap);
+        if (i < on) { ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 14; ctx.fillStyle = c; ctx.fillRect(bx, y + pad, bw, hh - pad * 2); ctx.restore(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(bx, y + pad, bw, 4); }
+        else { ctx.fillStyle = rgba(c, 0.14); ctx.fillRect(bx, y + pad, bw, hh - pad * 2); }
       }
     };
     /* 홀로그램 스티커: 흰 테두리 + 오팔 그라데이션 + 망점 */
@@ -564,20 +535,6 @@
       ctx.bezierCurveTo(cx - s * 1.3, cy + s * 0.05, cx - s * 0.9, cy - s * 1.05, cx, cy - s * 0.42);
       ctx.bezierCurveTo(cx + s * 0.9, cy - s * 1.05, cx + s * 1.3, cy + s * 0.05, cx, cy + s * 0.92); ctx.closePath();
     };
-    const crop = (x, y, w, hh, c) => {
-      ctx.strokeStyle = c; ctx.lineWidth = 3; const L = 34;
-      [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + hh, 1, -1], [x + w, y + hh, -1, -1]].forEach(([px, py, sx, sy]) => {
-        ctx.beginPath(); ctx.moveTo(px + sx * L, py); ctx.lineTo(px, py); ctx.lineTo(px, py + sy * L); ctx.stroke();
-        ctx.fillStyle = BG; ctx.fillRect(px - 7, py - 7, 14, 14); ctx.strokeRect(px - 7, py - 7, 14, 14);
-      });
-    };
-    const guides = () => {
-      ctx.save(); ctx.strokeStyle = rgba(KEY, 0.35); ctx.lineWidth = 2; ctx.setLineDash([14, 14]);
-      [44, W - 44].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); });
-      [150, H - 160].forEach((y) => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
-      ctx.restore();
-      [[44, 150], [W - 44, 150], [44, H - 160], [W - 44, H - 160]].forEach(([x, y]) => { font(700, 40); glow('*', x, y + 14, '#ffffff', 18, 'center'); });
-    };
     /* 블록을 먼저 재고 세로 가운데에 놓습니다. 넘치면 통째로 줄입니다. */
     const stack = (blocks, top, bottom) => {
       const total = blocks.reduce((s, b, i) => s + b.hh + (i ? b.gap : 0), 0); const avail = bottom - top;
@@ -595,33 +552,37 @@
     /* ---------- 0. 부팅 화면 ---------- */
     if (idx === 0) {
       bg(hash('cover' + YEAR), B);
-      blob(W / 2, 1240, 700, KEY, 0.4);
-      layer(E(0, 1.2), () => terrain(ctx, W, 1240, H + 60, T, { lw: 3, fx: W * 0.16, speed: 0.55 }), 0, 120);
-      statusBar();
-      layer(STEP(0.1), () => eyebrow('※ HELLO AND WELCOME ※', W / 2, 330, 'center', KEY_SOFT, 30), 0, 0);
-      layer(STEP(0.3, 0.5, 6), () => {
-        let s = 330; font(700, s); while (ctx.measureText(String(YEAR)).width > W - 150 && s > 160) { s -= 10; font(700, s); }
-        extrude(String(YEAR), W / 2 - 8, 650, s, 16);
+      menubar();
+      layer(STEP(0.05), () => {
+        font(400, 28, F_MONO); const p = 'C:\\PAIR\\RECAP_' + YEAR + '>'; txt(p, M, 250, KEY_SOFT);
+        if (Math.floor(T * 2) % 2 === 0 || t == null) { ctx.fillStyle = KEY_SOFT; ctx.fillRect(M + ctx.measureText(p).width + 10, 226, 16, 30); }
       }, 0, 0);
-      glitch(380, 300, t != null && ((T > 0.55 && T < 0.8) || (T > 2.6 && T < 2.7)));
-      layer(STEP(0.6), () => { font(700, 104); spaced(12, () => glow('PAIR RECAP', W / 2 + 6, 820, KEY, 34, 'center', '#ffffff')); }, 0, 0);
-      layer(STEP(0.8), () => { font(700, 50); glow('두 사람의 연말 페어 리캡', W / 2, 910, KEY, 18, 'center', KEY_SOFT); }, 0, 0);
-      [[W / 2 - 120, 22], [W / 2, 38], [W / 2 + 120, 22]].forEach(([x, k], i) => pop(E(1.0 + i * 0.1), x, 1000, () => sparkle(x, 1000, k * (0.75 + 0.25 * Math.sin(T * 3 + i * 2)), '#ffd6ec', 22)));
-      layer(E(1.2), () => {
-        font(700, 40); const pw = Math.max(240, ctx.measureText(n.pc).width + 120); const nw = Math.max(240, ctx.measureText(n.npc).width + 120);
-        const gap = 70; const x0 = W / 2 - (pw + nw + gap) / 2;
-        pxButton(x0, 1068, pw, 92, '♥ ' + n.pc, A, false); pxButton(x0 + pw + gap, 1068, nw, 92, n.npc + ' ♥', B, false);
-        font(700, 40); glow('×', W / 2 + (pw - nw) / 2, 1128, KEY, 16, 'center', '#fff');
+      layer(STEP(0.2, 0.4, 6), () => {
+        let s = 330; font(700, s); while (ctx.measureText(String(YEAR)).width > W - 160 && s > 160) { s -= 10; font(700, s); }
+        duo(String(YEAR), W / 2, 590, s, 'center', s / 24, E(0.2, 1.2));
+      }, 0, 0);
+      layer(STEP(0.5), () => duo('PAIR RECAP', W / 2, 720, 100, 'center', 5, E(0.5, 1.0)), 0, 0);
+      layer(STEP(0.7), () => { font(700, 48); glow('두 사람의 연말 페어 리캡', W / 2, 806, KEY, 18, 'center', KEY_SOFT); }, 0, 0);
+      const ry = 1070; const re = E(0.9, 1.0);
+      layer(E(0.85), () => {
+        rings(W / 2, ry, 190, 120, re);
+        const lx = W / 2 - 120 * re; const rx = W / 2 + 120 * re;
+        font(700, 38); txt(ellipsize(n.pc, 170), lx - 75, ry + 14, '#ffffff', 'center'); txt(ellipsize(n.npc, 170), rx + 75, ry + 14, '#ffffff', 'center');
+        pop(E(1.6, 0.4), W / 2, ry, () => pxHeart(W / 2 - 24, ry - 21, 7, '#ffffff', 24));
+      }, 0, 0);
+      const cw = maxW / CATS.length;
+      CATS.forEach((c, k) => {
+        const cx = M + cw * (k + 0.5); const e = STEP(1.3 + k * 0.12, 0.25, 3);
+        folder(cx - 48, 1330, k % 2 ? B : A, e);
+        layer(e, () => { font(700, 24); txt(SHORT[k], cx, 1462, '#ffffff', 'center'); font(400, 20, F_MONO); txt(c.key + '.log', cx, 1496, DIM, 'center'); }, 0, 0);
       });
-      const ld = E(1.5, 1.6);
-      layer(E(1.4), () => {
-        font(700, 34); spaced(8, () => glow('LOVE LOADING', W / 2 - 60, 1478, KEY, 22, 'center', KEY_SOFT));
-        font(700, 34); glow(Math.round(ld * 100) + '%', W / 2 + 210, 1478, KEY, 22, 'left', '#ffffff');
-        heartBar(W / 2 - 330, 1512, 660, 96, ld, KEY, 10);
+      const ld = E(1.9, 1.3);
+      layer(E(1.8), () => {
+        font(700, 30); spaced(4, () => glow(`SYNC  ${ellipsize(n.pc, 200)} × ${ellipsize(n.npc, 200)}`, M, 1580, KEY, 16, 'left', KEY_SOFT));
+        font(700, 30); txt(Math.round(ld * 100) + '%', W - M, 1580, '#ffffff', 'right');
+        syncBar(M, 1606, maxW, 80, ld, 16);
       });
-      const st = [[M - 6, 1214, -0.09, 'left'], [W - M + 6, 1262, 0.08, 'right'], [M + 10, 1692, 0.06, 'left'], [W - M - 10, 1716, -0.07, 'right']];
-      CATS.forEach((c, k) => { const [x, y, rot, al] = st[k]; pop(E(1.9 + k * 0.12), x, y + 26, () => pill(c.emoji + ' ' + c.label, 26, x, y, rot, al)); });
-      footer();
+      taskbar();
     }
 
     /* ---------- 1~4. 네 장면 ---------- */
@@ -629,14 +590,11 @@
       const ci = idx - 1; const cat = CATS[ci]; const it = state.items[ci];
       const c1 = ci % 2 === 0 ? A : B; const c2 = ci % 2 === 0 ? B : A;
       bg(hash(cat.key + YEAR), c2);
-      guides();
-      layer(E(0, 0.8), () => { font(700, 560); ctx.save(); ctx.shadowColor = KEY; ctx.shadowBlur = 30; ctx.lineWidth = 4; ctx.strokeStyle = rgba(KEY, 0.4); ctx.textAlign = 'right'; ctx.strokeText('0' + (ci + 1), W + 60, 760); ctx.restore(); }, 0, 0);
-      statusBar();
-      const r = rng(hash(cat.key + n.pc + n.npc));
-      const coord = `X: ${(r() * 999).toFixed(1).padStart(5, '0')}   Y: ${(r() * 999).toFixed(1).padStart(5, '0')}`;
+      layer(E(0, 0.8), () => { font(700, 560); ctx.save(); ctx.lineWidth = 4; ctx.textAlign = 'right'; ctx.strokeStyle = rgba(A, 0.3); ctx.strokeText('0' + (ci + 1), W + 44, 744); ctx.strokeStyle = rgba(B, 0.3); ctx.strokeText('0' + (ci + 1), W + 76, 776); ctx.restore(); }, 0, 0);
+      menubar();
       const blocks = [];
       blocks.push({ hh: 140, gap: 0, draw: (y) => {
-        layer(STEP(0.05), () => { eyebrow(`FILE 0${ci + 1} / 04`, M, y + 26); font(400, 22, F_MONO); txt(coord, W - M, y + 24, DIM, 'right'); }, 0, 0);
+        layer(STEP(0.05), () => { eyebrow(`FILE 0${ci + 1} / 04`, M, y + 26); font(400, 24, F_MONO); txt(`${cat.key}.log`, W - M, y + 24, DIM, 'right'); }, 0, 0);
         pop(E(0.2), M + 200, y + 100, () => pill(`${cat.emoji} ${cat.label}`, 38, M + 4, y + 62, -0.03));
       } });
       font(400, 32); const qs = lines(cat.q, maxW, 2);
@@ -646,12 +604,12 @@
       const sumH = 54 + 44 + (f ? f.lines.length * lh : 80) + (dt ? 78 : 26);
       blocks.push({ hh: sumH, gap: 40, draw: (y) => {
         layer(STEP(0.5, 0.35, 4), () => {
-          const top = winBox(M, y, maxW, sumH, 'summary.txt', c1);
-          if (f) { font(700, f.size); f.lines.forEach((l, i) => layer(STEP(0.75 + i * 0.18, 0.3, 3), () => { font(700, f.size); glow(l, M + 48, top + 30 + (i + 0.82) * lh, c1, 26, 'left', '#ffffff'); }, 0, 0)); }
-          else { font(700, 50); txt('NO DATA — 아직 적히지 않은 장면', M + 48, top + 96, DIM); }
+          const top = winBox(M, y, maxW, sumH, `${cat.key}_summary.txt`, c1);
+          if (f) { f.lines.forEach((l, i) => layer(STEP(0.75 + i * 0.18, 0.3, 3), () => { font(700, f.size); glow(l, M + 48, top + 30 + (i + 0.82) * lh, c1, 26, 'left', '#ffffff'); }, 0, 0)); }
+          else { font(700, 50); txt('빈 파일 — 아직 적히지 않은 장면', M + 48, top + 96, DIM); }
           if (dt) {
             const yy = y + sumH - 40; ctx.fillStyle = rgba(c1, 0.35); ctx.fillRect(M + 48, yy - 44, maxW - 96, 2);
-            font(400, 26, F_MONO); txt('TIMESTAMP ▸', M + 48, yy, soft(c1)); const kw = ctx.measureText('TIMESTAMP ▸ ').width;
+            font(400, 26, F_MONO); txt('수정한 날짜 ▸', M + 48, yy, soft(c1)); const kw = ctx.measureText('수정한 날짜 ▸ ').width;
             font(400, 28); txt(ellipsize(dt, maxW - 110 - kw), M + 48 + kw + 6, yy, MUTED);
           }
         }, 0, 0);
@@ -674,26 +632,23 @@
       if (val(it.pc)) bubble('a', val(it.pc), STEP(1.5, 0.3, 3));
       if (val(it.npc)) bubble('b', val(it.npc), STEP(1.85, 0.3, 3));
       if (val(it.inner)) {
-        font(400, 34); const ls = lines(val(it.inner), maxW - 220, 3); const ih = 54 + 36 + 40 + ls.length * 50 + 104;
-        blocks.push({ hh: ih, gap: 46, draw: (y) => pop(E(2.3, 0.45), W / 2, y + ih / 2, () => {
-          const top = winBox(M, y, maxW, ih, '속마음.log', KEY_SOFT);
+        font(400, 34); const ls = lines(val(it.inner), maxW - 210, 3); const ih = 54 + 34 + 40 + ls.length * 50 + 40;
+        blocks.push({ hh: ih, gap: 46, draw: (y) => layer(STEP(2.3, 0.4, 4), () => {
+          const top = winBox(M, y, maxW, ih, '속마음.txt  (숨김 파일)', KEY_SOFT, { hidden: true });
           const ix = M + 48; const iy = top + 34;
-          ctx.save(); ctx.shadowColor = KEY; ctx.shadowBlur = 16; ctx.strokeStyle = KEY_SOFT; ctx.lineWidth = 6; ctx.lineJoin = 'round';
-          ctx.beginPath(); ctx.moveTo(ix + 40, iy); ctx.lineTo(ix + 82, iy + 74); ctx.lineTo(ix - 2, iy + 74); ctx.closePath(); ctx.stroke(); ctx.restore();
-          font(700, 44); txt('!', ix + 40, iy + 64, KEY_SOFT, 'center');
-          font(700, 24); spaced(3, () => txt('말로는 못 한 것', ix + 124, iy + 22, KEY_SOFT));
-          font(400, 34); ls.forEach((l, i) => txt(l, ix + 124, iy + 78 + i * 50, '#ffffff'));
-          pxButton(M + maxW - 48 - 150, y + ih - 34 - 58, 150, 58, 'OK', KEY, true);
-        }, 0.6) });
+          ctx.save(); ctx.shadowColor = KEY; ctx.shadowBlur = 14; lock(ix + 8, iy + 4, KEY_SOFT); ctx.restore();
+          font(700, 24); spaced(3, () => txt('말로는 못 한 것', ix + 114, iy + 22, KEY_SOFT));
+          font(400, 34); ls.forEach((l, i) => txt(l, ix + 114, iy + 78 + i * 50, '#ffffff'));
+        }, 0, 0) });
       }
-      stack(blocks, 186, H - 196);
-      footer();
+      stack(blocks, 186, H - 190);
+      taskbar();
     }
 
     /* ---------- 5. 올해의 페어 칭호 ---------- */
     else if (idx === CATS.length + 1) {
       bg(hash('title' + YEAR), mix(A, B, 0.5));
-      statusBar();
+      menubar();
       const blocks = [];
       blocks.push({ hh: 40, gap: 0, draw: (y) => layer(STEP(0.05), () => { eyebrow('★ ACHIEVEMENT UNLOCKED ★', W / 2, y + 30, 'center', KEY_SOFT, 30); }, 0, 0) });
       const sw = maxW - 20; const f = fit(d.title, sw - 150, 4, [92, 84, 76, 68, 60], 700); const lh = Math.round(f.size * 1.3);
@@ -703,39 +658,35 @@
         pop(E(0.3, 0.55), W / 2, y + sh / 2, () => sticker(() => rrect(ctx, x, y, sw, sh, 70), x, y, sw, sh, -0.025, () => {
           font(700, 28); spaced(6, () => txt(`PAIR OF THE YEAR ${YEAR}`, W / 2 + 3, y + 92, rgba(INK, 0.72), 'center'));
           font(700, 28); const tw = ctx.measureText(`PAIR OF THE YEAR ${YEAR}`).width + 6 * 18;
-          pxHeart(W / 2 - tw / 2 - 52, y + 66, 4, KEY); pxHeart(W / 2 + tw / 2 + 24, y + 66, 4, KEY);
+          pxHeart(W / 2 - tw / 2 - 52, y + 66, 4, A); pxHeart(W / 2 + tw / 2 + 24, y + 66, 4, B);
           font(700, f.size); f.lines.forEach((l, i) => txt(l, W / 2, y + 130 + (i + 0.8) * lh, INK, 'center'));
         }), 0.2);
-        [[x - 4, y + 10, 34], [x + sw + 6, y + sh - 30, 40], [x + sw - 40, y - 22, 24], [x + 60, y + sh + 14, 22]].forEach(([sx, sy, k], i) => pop(E(0.8 + i * 0.1), sx, sy, () => sparkle(sx, sy, k * (0.75 + 0.25 * Math.sin(T * 3 + i)), '#ffffff', 20)));
       } });
       const gh = 54 + 30 + d.gauges.length * 150 + 10;
       blocks.push({ hh: gh, gap: 64, draw: (y) => layer(STEP(1.1, 0.35, 4), () => {
-        const top = winBox(M, y, maxW, gh, 'status.exe', KEY);
+        const top = winBox(M, y, maxW, gh, 'pair_status.exe', KEY);
         d.gauges.forEach((g, i) => {
           const c = i % 2 ? B : A; const gy = top + 30 + i * 150; const e = E(1.4 + i * 0.18, 1.0);
           pxHeart(M + 44, gy + 18, 4, c, 8);
           font(700, 30); txt(g.label, M + 88, gy + 44, '#ffffff');
           font(700, 46); glow(Math.round(g.value * e) + '%', W - M - 44, gy + 48, c, 18, 'right', soft(c));
-          heartBar(M + 56, gy + 76, maxW - 112, 48, (g.value / 100) * e, c, 12);
+          syncBar(M + 44, gy + 72, maxW - 88, 52, (g.value / 100) * e, 14, mix(c, '#000000', 0.15), soft(c));
         });
       }, 0, 0) });
       blocks.push({ hh: 28, gap: 40, draw: (y) => layer(E(2.2), () => { font(400, 22); txt('※ 기록을 바탕으로 재미로 매긴 수치예요', W / 2, y + 22, DIM, 'center'); }) });
-      stack(blocks, 186, H - 196);
-      footer();
+      stack(blocks, 186, H - 190);
+      taskbar();
     }
 
     /* ---------- 6. 연말 결산 보고서 ---------- */
     else if (idx === CATS.length + 2) {
       bg(hash('report' + YEAR), B);
-      statusBar();
-      layer(STEP(0.05), () => {
-        font(700, 96); ctx.save(); ctx.globalAlpha *= 0.6; txt('SYSTEM REPORT', M - 5, 290, '#7fe9ff'); txt('SYSTEM REPORT', M + 5, 290, '#ff2e7e'); ctx.restore();
-        glow('SYSTEM REPORT', M, 290, KEY, 34, 'left', '#ffd6ec');
-      }, 0, 0);
-      layer(STEP(0.2), () => { font(700, 32); txt('연말 결산 보고서', M, 352, KEY_SOFT); font(400, 24, F_MONO); txt('SCAN COMPLETE ▸ 100%', W - M, 350, DIM, 'right'); }, 0, 0);
-      const top = 396; const bot = H - 200; const wh = bot - top;
+      menubar();
+      layer(STEP(0.05), () => duo('YEAR-END REPORT', M, 290, 84, 'left', 4, E(0.05, 0.9)), 0, 0);
+      layer(STEP(0.2), () => { font(700, 32); txt('연말 결산 보고서', M, 352, KEY_SOFT); font(400, 24, F_MONO); txt('4 FILES  ·  4 SCENES', W - M, 350, DIM, 'right'); }, 0, 0);
+      const top = 396; const bot = H - 196; const wh = bot - top;
       const rowH = (wh - 54 - 24) / CATS.length; const px = M + 40; const pw = maxW - 80;
-      layer(STEP(0.3, 0.35, 4), () => winBox(M, top, maxW, wh, `PAIR_REPORT_${YEAR}.txt`, KEY), 0, 0);
+      layer(STEP(0.3, 0.35, 4), () => winBox(M, top, maxW, wh, `pair_report_${YEAR}.txt`, KEY), 0, 0);
       CATS.forEach((cat, i) => {
         const y = top + 54 + 12 + i * rowH; const it = state.items[i]; const c = i % 2 ? B : A;
         layer(STEP(0.6 + i * 0.18, 0.3, 3), () => {
@@ -753,49 +704,47 @@
           if (i < CATS.length - 1) { ctx.save(); ctx.setLineDash([8, 10]); ctx.strokeStyle = rgba(KEY, 0.4); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, y + rowH - 6); ctx.lineTo(px + pw, y + rowH - 6); ctx.stroke(); ctx.restore(); }
         }, 0, 0);
       });
-      footer();
+      taskbar();
     }
 
     /* ---------- 7. 한 줄 처방 · 최종 판정 ---------- */
     else {
       bg(hash('rx' + YEAR), B);
-      statusBar();
-      const dw = maxW; const f = fit(d.rx, dw - 120, 5, [60, 54, 50, 46, 42], 700); const lh = Math.round(f.size * 1.42);
-      const dh = 54 + 46 + 56 + 40 + 56 + f.lines.length * lh + 30 + 50 + 120;
-      const lhBox = 190; const total = 50 + 190 + 60 + dh + 56 + lhBox + 330;
-      const fitK = Math.min(1, (H - 196 - 186) / total); const y0 = 186 + Math.max(0, (H - 196 - 186 - total) / 2);
+      menubar();
+      const dw = maxW; const f = fit(d.rx, dw - 166, 5, [60, 54, 50, 46, 42], 700); const lh = Math.round(f.size * 1.42);
+      const dh = 54 + 46 + 56 + 40 + 56 + f.lines.length * lh + 30 + 70;
+      const sbH = 150; const total = 50 + 190 + 60 + dh + 56 + sbH + 340;
+      const fitK = Math.min(1, (H - 190 - 186) / total); const y0 = 186 + Math.max(0, (H - 190 - 186 - total) / 2);
       ctx.save(); if (fitK < 1) { ctx.translate(W / 2, 186); ctx.scale(fitK, fitK); ctx.translate(-W / 2, -186); }
-      layer(STEP(0.05), () => eyebrow('※ UPDATE AVAILABLE ※', W / 2, y0 + 30, 'center', KEY_SOFT, 28), 0, 0);
-      layer(STEP(0.2, 0.4, 6), () => extrude('한 줄 처방', W / 2 - 6, y0 + 186, 128, 12), 0, 0);
+      layer(STEP(0.05), () => eyebrow(`※ ${YEAR + 1} PATCH NOTES ※`, W / 2, y0 + 30, 'center', KEY_SOFT, 28), 0, 0);
+      layer(STEP(0.2, 0.4, 6), () => duo('한 줄 처방', W / 2, y0 + 186, 128, 'center', 6, E(0.2, 1.0)), 0, 0);
       layer(STEP(0.35), () => { font(400, 30); txt(`내년 두 사람에게  ·  ${YEAR} → ${YEAR + 1}`, W / 2, y0 + 250, MUTED, 'center'); }, 0, 0);
       const dy = y0 + 300;
       layer(STEP(0.6, 0.35, 4), () => {
-        const top = winBox(M, dy, dw, dh, 'prescription.exe', KEY);
+        const top = winBox(M, dy, dw, dh, `patch_v${YEAR + 1}.txt`, KEY);
         const x = M + 56; let y = top + 46;
         font(700, 52); glow('Rx', x, y + 44, KEY, 20, 'left', '#ffffff'); const rw = ctx.measureText('Rx').width;
         font(700, 44); txt('처방전', x + rw + 24, y + 42, '#ffffff');
-        font(400, 24, F_MONO); txt(`NO.${String(hash(n.pc + n.npc) % 9000 + 1000)}`, M + dw - 56, y + 38, DIM, 'right');
+        font(400, 24, F_MONO); txt(`v${YEAR + 1}.0`, M + dw - 56, y + 38, DIM, 'right');
         y += 56 + 20; ctx.save(); ctx.setLineDash([10, 10]); ctx.strokeStyle = rgba(KEY, 0.5); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(M + dw - 56, y); ctx.stroke(); ctx.restore();
         y += 20 + 44; font(700, 30); txt(`${n.pc} · ${n.npc} 님께`, x, y, KEY_SOFT);
-        y += 12; font(700, f.size); f.lines.forEach((l, i) => glow(l, x, y + (i + 0.9) * lh, KEY, 20, 'left', '#ffffff'));
-        y += f.lines.length * lh + 30 + 34; font(400, 26, F_MONO); txt('복용법 ▸ 하루 한 번, 365일', x, y, MUTED);
-        const by = dy + dh - 40 - 66;
-        pxButton(M + dw - 56 - 230, by, 230, 66, '업데이트 ♥', KEY, true);
-        pxButton(M + dw - 56 - 230 - 30 - 190, by, 190, 66, '나중에', KEY, false);
+        y += 12; font(700, f.size); glow('+', x, y + 0.9 * lh, KEY, 16, 'left', KEY_SOFT);
+        f.lines.forEach((l, i) => glow(l, x + 50, y + (i + 0.9) * lh, KEY, 20, 'left', '#ffffff'));
+        y += f.lines.length * lh + 30 + 34; font(400, 26, F_MONO); txt('적용 ▸ 하루 한 번, 365일', x, y, MUTED);
       }, 0, 0);
       const ly = dy + dh + 56; const ld = E(1.3, 1.4);
       layer(STEP(1.1, 0.3, 3), () => {
-        font(700, 28); spaced(6, () => glow(ld < 1 ? 'INSTALLING LOVE…' : 'INSTALL COMPLETE', M + 10, ly + 30, KEY, 16, 'left', KEY_SOFT));
-        font(700, 28); txt(Math.round(ld * 100) + '%', W - M - 10, ly + 30, '#ffffff', 'right');
-        heartBar(M + 24, ly + 70, maxW - 48, 84, ld, KEY, 12);
+        font(700, 28); spaced(6, () => glow(ld < 1 ? '새해로 동기화 중…' : '새해 동기화 완료', M, ly + 30, KEY, 16, 'left', KEY_SOFT));
+        font(700, 28); txt(Math.round(ld * 100) + '%', W - M, ly + 30, '#ffffff', 'right');
+        syncBar(M, ly + 58, maxW, 80, ld, 16);
       }, 0, 0);
-      const hx = W / 2; const hy = ly + lhBox + 175;
+      const hx = W / 2; const hy = ly + sbH + 185;
       pop(E(2.2, 0.5), hx, hy, () => sticker(() => smoothHeart(hx, hy, 150), hx - 200, hy - 160, 400, 310, -0.08, () => {
-        ctx.save(); ctx.translate(hx, hy); ctx.rotate(0); font(700, 22); spaced(4, () => txt('FINAL ♥', 2, -28, rgba(INK, 0.7), 'center'));
+        ctx.save(); ctx.translate(hx, hy); font(700, 22); spaced(4, () => txt('FINAL ♥', 2, -28, rgba(INK, 0.7), 'center'));
         font(700, 50); txt('최종 판정', 0, 34, INK, 'center'); ctx.restore();
       }), 2.4);
       ctx.restore();
-      footer();
+      taskbar();
     }
     scan();
     ctx.restore();
@@ -966,16 +915,22 @@
     const resize = () => {
       dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      dots = Array.from({ length: Math.round(Math.min(90, (W * H) / 14000)) }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.62, s: Math.random() < 0.15 ? 3 : 2, p: Math.random() * 6.28, v: 0.6 + Math.random() * 1.6 }));
+      dots = Array.from({ length: Math.round(Math.min(110, (W * H) / 11000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() < 0.15 ? 3 : 2, p: Math.random() * 6.28, v: 0.6 + Math.random() * 1.6, up: 0.05 + Math.random() * 0.2 }));
     };
+    /* 두 사람의 고리가 천천히 돌며 겹쳤다 멀어집니다 */
     const frame = (now) => {
-      const t = now / 1000; ctx.clearRect(0, 0, W, H);
-      for (const d of dots) { ctx.globalAlpha = 0.25 + 0.65 * Math.abs(Math.sin(t * d.v + d.p)); ctx.fillStyle = d.s > 2 ? '#ff8cc6' : '#fff'; ctx.fillRect(Math.round(d.x), Math.round(d.y), d.s, d.s); }
+      const t = reduced ? 0 : now / 1000; ctx.clearRect(0, 0, W, H);
+      const R = Math.max(W, H) * 0.34; const cx = W / 2; const cy = H * 0.5; const d = R * (0.55 + 0.15 * Math.sin(t * 0.25));
+      [[state.pcColor, -1], [state.npcColor, 1]].forEach(([c, sgn]) => {
+        const x = cx + sgn * d * Math.cos(t * 0.12); const y = cy + sgn * d * 0.35 * Math.sin(t * 0.12);
+        ctx.save(); ctx.strokeStyle = rgba(c, 0.13); ctx.lineWidth = 3; ctx.setLineDash([18, 12]); ctx.lineDashOffset = sgn * t * 20;
+        ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+      for (const p of dots) {
+        if (!reduced) { p.y -= p.up; if (p.y < -4) { p.y = H + 4; p.x = Math.random() * W; } }
+        ctx.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(t * p.v + p.p)); ctx.fillStyle = p.s > 2 ? '#ff8cc6' : '#fff'; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+      }
       ctx.globalAlpha = 1;
-      const top = H * (W < 640 ? 0.7 : 0.62);
-      const g = ctx.createRadialGradient(W / 2, top, 0, W / 2, top, W * 0.6); g.addColorStop(0, 'rgba(255,61,154,.28)'); g.addColorStop(1, 'rgba(255,61,154,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, top - W * 0.6, W, W * 1.2);
-      terrain(ctx, W, top, H + 30, reduced ? 0 : t * 0.6, { lw: 1.3, fx: Math.max(W, 700) * 0.12, rows: 18, cols: 28, alpha: 0.6 });
       if (!reduced && !document.hidden) requestAnimationFrame(frame);
     };
     addEventListener('resize', () => { resize(); if (reduced) requestAnimationFrame(frame); });
@@ -983,12 +938,17 @@
     resize(); requestAnimationFrame(frame);
   }
 
-  function loveLoading() {
-    const bar = $('#ll-bar'); const pct = $('#ll-pct'); const N = 10;
-    bar.textContent = ''; for (let i = 0; i < N; i++) bar.append(h('i', { class: 'px-heart' }));
-    const hearts = [...bar.children]; let k = 0;
-    const tick = () => { k++; hearts.forEach((el, i) => el.classList.toggle('on', i < k)); pct.textContent = k * 10 + '%'; if (k < N) setTimeout(tick, 150); };
+  function syncLoading() {
+    const bar = $('#sync-bar'); const pct = $('#sync-pct'); const N = 14;
+    bar.textContent = ''; for (let i = 0; i < N; i++) bar.append(h('i', { style: `--i:${i / (N - 1)}` }));
+    const cells = [...bar.children]; let k = 0;
+    const tick = () => { k++; cells.forEach((el, i) => el.classList.toggle('on', i < k)); pct.textContent = Math.round((k / N) * 100) + '%'; if (k < N) setTimeout(tick, 110); };
     if (reduced) { k = N - 1; tick(); } else setTimeout(tick, 1300);
+  }
+  function clock() {
+    const el = $('#clock'); if (!el) return;
+    const up = () => { const d = new Date(); el.textContent = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    up(); setInterval(up, 15000);
   }
 
   let confettiRaf = 0;
@@ -1026,7 +986,7 @@
      --------------------------------------------------------- */
   function init() {
     $$('[data-year]').forEach((el) => { el.textContent = YEAR; });
-    applyColors(); buildForm(); bindDeck(); initSky(); loveLoading();
+    applyColors(); buildForm(); bindDeck(); initSky(); syncLoading(); clock();
     $('#resume-note').hidden = !restored;
 
     $('#btn-start').addEventListener('click', () => { show('form'); goStep(step); });
