@@ -243,8 +243,12 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
   }
 
   let sampleBackup = null;
+  const colorSyncs = [];
+  const COLOR_KEYS = ['keyColor', 'pcColor', 'npcColor'];
+  function setColors(src) { COLOR_KEYS.forEach((k) => { state[k] = src[k]; }); colorSyncs.forEach((f) => f()); applyColors(); }
+  function restoreMine(data) { const b = sampleBackup; sampleBackup = null; state.data = data === undefined ? b.data : data; setColors(b); renderProgress(); }
   function show(id) {
-    if (id !== 'deck' && sampleBackup) { state.data = sampleBackup; sampleBackup = null; renderProgress(); }
+    if (id !== 'deck' && sampleBackup) restoreMine();
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     if (id !== 'deck') cancelAnimationFrame(deck.raf);
     if (id === 'intro') startIntro(); else stopIntro();
@@ -263,6 +267,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
           else toast('복사하지 못했어요. 다시 눌러 주세요');
         } })));
     });
+    colorSyncs.length = 0;
     [['keyColor', ACCENTS], ['pcColor', PALETTE], ['npcColor', PALETTE]].forEach(([prop, pal]) => {
       const row = $(`#sw-${prop}`); row.textContent = '';
       const code = h('span', { text: '직접' });
@@ -275,7 +280,7 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
         input.value = cur; applyColors(); repaintIntro();
       };
       pal.forEach((c) => row.append(h('button', { type: 'button', class: 'sw', 'data-c': c, style: `background:${c}`, 'aria-label': `색상 ${c}`, onclick: () => { state[prop] = c; sync(); } })));
-      row.append(pick); sync();
+      row.append(pick); colorSyncs.push(sync); sync();
     });
     renderProgress();
   }
@@ -400,10 +405,10 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
   const DOTS = new Map();
   function dotMap(str) {
-    const ready = document.fonts && document.fonts.check('700 12px "Galmuri11"');
+    const ready = document.fonts && document.fonts.check('400 12px "Galmuri11"');
     const k = str + '|' + ready; if (DOTS.has(k)) return DOTS.get(k);
     const c = document.createElement('canvas'); c.width = Math.max(16, [...str].length * 14 + 8); c.height = 18;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.font = '700 12px "Galmuri11"'; x.textBaseline = 'top'; x.fillStyle = '#fff'; x.fillText(str, 2, 2);
+    const x = c.getContext('2d', { willReadFrequently: true }); x.font = '400 12px "Galmuri11"'; x.textBaseline = 'top'; x.fillStyle = '#fff'; x.fillText(str, 2, 2);
     const d = x.getImageData(0, 0, c.width, c.height).data; const on = [];
     let minC = 1e9, maxC = -1, minR = 1e9, maxR = -1;
     for (let r = 0; r < c.height; r++) for (let q = 0; q < c.width; q++) if (d[(r * c.width + q) * 4 + 3] > 127) { on.push([q, r]); minC = Math.min(minC, q); maxC = Math.max(maxC, q); minR = Math.min(minR, r); maxR = Math.max(maxR, r); }
@@ -861,7 +866,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
     $('#btn-page-next').addEventListener('click', () => goPage(deck.idx + 1));
     $('#btn-edit').addEventListener('click', () => {
       if (!sampleBackup && !twice('remake', '한 번 더 누르면 넣은 내용을 지우고 처음부터 만들어요')) return;
-      sampleBackup = null; state.data = blankData(); copied.clear(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress(); show('make');
+      if (sampleBackup) restoreMine(blankData()); else state.data = blankData();
+      copied.clear(); $('#paste').value = ''; $('#btn-apply').disabled = true; renderProgress(); show('make');
     });
     document.addEventListener('keydown', (e) => {
       if (!el.classList.contains('active') || e.target.closest('input, textarea')) return;
@@ -1006,7 +1012,8 @@ rx: line은 내년 두 사람에게 내리는 한 줄 처방(50자 이내, 유�
 
     $('#btn-start').addEventListener('click', () => show('make'));
     $('#btn-sample').addEventListener('click', () => {
-      if (!sampleBackup) sampleBackup = state.data;
+      if (!sampleBackup) { sampleBackup = { data: state.data }; COLOR_KEYS.forEach((k) => { sampleBackup[k] = state[k]; }); }
+      setColors(blankState());
       state.data = applyJSON(blankData(), SAMPLE).d; openDeck();
     });
     $('#btn-home').addEventListener('click', () => show('intro'));
